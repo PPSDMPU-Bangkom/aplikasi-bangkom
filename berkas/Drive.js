@@ -342,6 +342,17 @@ function uploadTindakLanjutFileToDrive(surat, namaFile, base64Input, maxMb) {
 }
 
 /**
+ * Mengunggah satu file notulen atau foto kegiatan ke Agenda & Notulen/<tahun>/.
+ */
+function uploadAgendaFileToDrive(tahun, namaFile, base64Input, maxMb) {
+  var parsed = validateAndDecodeUpload(namaFile, base64Input, maxMb);
+  var induk = getOrCreateChildFolder(ambilFolderUtama(), 'Agenda & Notulen');
+  var createdFile = getOrCreateChildFolder(induk, String(tahun))
+    .createFile(Utilities.newBlob(parsed.bytes, parsed.mime, parsed.nama));
+  return { drive_file_id: createdFile.getId(), nama: parsed.nama, mime: parsed.mime, ukuran: parsed.ukuran };
+}
+
+/**
  * Mengunggah satu file bukti absensi ke Absensi - Bukti/<tahun>/<nama anggota>/
  * lalu memberikan akses Viewer per file hanya kepada pemilik data dan admin aktif.
  */

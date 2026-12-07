@@ -347,3 +347,17 @@ test('email: kuota habis tidak mengambil antrean; pagi hari membuat pengingat da
   assert.deepEqual(pagi.panggilan.map((p) => p.fungsi), ['email_pengingat', 'email_ambil']);
   assert.deepEqual(salin(pagi.panggilan[1].isi), { batas: 5 });
 });
+
+test('unggah notulen: izin agenda, folder per tahun, dicatat; gagal dicatat berarti diarsipkan', () => {
+  const izin = { oleh: 'budi', max_upload_mb: 20, tahun: '2026' };
+  const s = siap({ jawab: (f) => (f === 'agenda_izinunggah' ? izin : { file: { id: 'f1' } }) });
+  const res = s.kirim('agenda.uploadFile', { agenda_id: 'a-1', nama: 'foto.pdf', content_base64: PDF });
+  assert.deepEqual(res, { ok: true, data: { file: { id: 'f1' } } });
+  const file = s.drive.cari('Aplikasi Bangkom - Uji Coba/Agenda & Notulen/2026/foto.pdf');
+  assert.deepEqual(s.panggilan.map((p) => p.fungsi), ['agenda_izinunggah', 'agenda_catatfile']);
+  assert.deepEqual(salin(s.panggilan[1].isi), { agenda_id: 'a-1', oleh: 'budi', drive_file_id: file.id, nama: 'foto.pdf', mime: 'application/pdf', ukuran: 15 });
+
+  const gagal = siap({ jawab: (f) => (f === 'agenda_izinunggah' ? izin : { status: 500, galat: {} }) });
+  assert.equal(gagal.kirim('agenda.uploadFile', { agenda_id: 'a-1', nama: 'x.pdf', content_base64: PDF }).ok, false);
+  assert.ok(gagal.drive.cari('Aplikasi Bangkom - Uji Coba/Arsip/x.pdf'));
+});

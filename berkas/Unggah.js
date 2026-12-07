@@ -14,6 +14,13 @@ function unggahTindakLanjut(payload, token) {
     izin.surat, payload.nama, payload.content_base64, izin.max_upload_mb));
 }
 
+function unggahAgenda(payload, token) {
+  var sasaran = { agenda_id: payload.agenda_id };
+  var izin = rpcPengguna(token, 'agenda_izinunggah', sasaran);
+  return catatBerkas(izin, sasaran, uploadAgendaFileToDrive(
+    izin.tahun, payload.nama, payload.content_base64, izin.max_upload_mb), 'agenda_catatfile');
+}
+
 function unggahBukti(payload, token) {
   var sasaran = { aksi: 'absensi.uploadBukti', absensi_ids: payload.absensi_ids, absensi_id: payload.absensi_id };
   var izin = rpcPengguna(token, 'berkas_izin', sasaran);
@@ -26,7 +33,7 @@ function unggahBukti(payload, token) {
 }
 
 // File yang gagal dicatat tidak boleh tertinggal di folder aktif tanpa tuan.
-function catatBerkas(izin, sasaran, file) {
+function catatBerkas(izin, sasaran, file, fungsiCatat) {
   var data = {
     oleh: izin.oleh,
     drive_file_id: file.drive_file_id,
@@ -36,7 +43,7 @@ function catatBerkas(izin, sasaran, file) {
   };
   Object.keys(sasaran).forEach(function (k) { data[k] = sasaran[k]; });
   try {
-    return rpcServer('berkas_catat', data);
+    return rpcServer(fungsiCatat || 'berkas_catat', data);
   } catch (e) {
     var arsip = moveFileToArchive(file.drive_file_id, true);
     if (!arsip.ok) {
