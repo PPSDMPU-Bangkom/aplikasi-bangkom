@@ -1,0 +1,124 @@
+// Menyamakan Drive dengan database: siapa boleh membuka apa, dan file mana yang masuk Arsip.
+// Dipanggil tiap jam, jadi yang gagal hari ini dicoba lagi sendiri.
+
+function sinkronAksesOlehAdmin(token) {
+  rpcPengguna(token, 'berkas_izin', { aksi: 'drive.sinkronAkses' });
+  return sinkronAkses();
+}
+
+// Aplikasi ini penentu akses: berbagi manual ke folder bersama atau file bukti akan dicabut.
+function sinkronAkses() {
+  var data = rpcServer('drive_akses', {});
+  var aktif = data.anggota
+    .filter(function (a) { return a.aktif && isValidEmail(a.email); })
+    .map(function (a) { return normalizeEmail(a.email); });
+
+  var root = ambilFolderUtama();
+  var gagalAnggota = {};
+  SHARED_SUBFOLDERS.forEach(function (nama) {
+    samakanViewer(getOrCreateChildFolder(root, nama), aktif, function (email, e) {
+      gagalAnggota[email] = e.message;
+    });
+  });
+
+  var gagalFile = 0;
+  data.bukti.forEach(function (bukti) {
+    var gagal = false;
+    try {
+      var file = DriveApp.getFileById(bukti.drive_file_id);
+      if (!file.isTrashed()) {
+        samakanViewer(file, bukti.pemirsa, function () { gagal = true; });
+      }
+    } catch (e) {
+      gagal = true;
+    }
+    if (gagal) {
+      gagalFile++;
+    }
+  });
+
+  var pesan = Object.keys(gagalAnggota).map(function (email) { return email + ': ' + gagalAnggota[email]; });
+  if (gagalFile) {
+    pesan.push(gagalFile + ' file bukti absensi gagal disinkronkan');
+  }
+  return { warning: pesan.length ? 'Sebagian akses Drive perlu diperiksa. ' + pesan.join('; ') : '' };
+}
+
+// Viewer/Editor selain pemilik harus tepat sama dengan daftar yang diminta.
+function samakanViewer(item, seharusnya, gagal) {
+  var pemilik = normalizeEmail(item.getOwner().getEmail());
+  var ingin = seharusnya.map(normalizeEmail).filter(function (e) { return e !== pemilik; });
+  var punya = [];
+
+  function periksa(daftar, cabut) {
+    daftar.forEach(function (u) {
+      var email = normalizeEmail(u.getEmail());
+      if (!email || email === pemilik) {
+        return;
+      }
+      if (ingin.indexOf(email) !== -1) {
+        punya.push(email);
+        return;
+      }
+      try {
+        cabut(email);
+      } catch (e) {
+        gagal(email, e);
+      }
+    });
+  }
+  periksa(item.getViewers(), function (email) { item.removeViewer(email); });
+  periksa(item.getEditors(), function (email) { item.removeEditor(email); });
+
+  ingin.forEach(function (email) {
+    if (punya.indexOf(email) === -1) {
+      try {
+        item.addViewer(email);
+      } catch (e) {
+        gagal(email, e);
+      }
+    }
+  });
+}
+
+function rapikanArsip() {
+  var selesai = [];
+  rpcServer('berkas_tugas', {}).arsip.forEach(function (berkas) {
+    var hasil = moveFileToArchive(berkas.drive_file_id, true);
+    if (hasil.ok) {
+      selesai.push(berkas.drive_file_id);
+    } else {
+      console.error(hasil.warning + ' (' + berkas.drive_file_id + ')');
+    }
+  });
+  if (selesai.length) {
+    rpcServer('berkas_tandai_arsip', { ids: selesai });
+  }
+  return { jumlah: selesai.length };
+}
+
+function rapikanTiapJam() {
+  try {
+    rapikanArsip();
+  } catch (e) {
+    console.error('Rapikan arsip gagal: ' + e.message);
+  }
+  try {
+    var hasil = sinkronAkses();
+    if (hasil.warning) {
+      console.error(hasil.warning);
+    }
+  } catch (e) {
+    console.error('Sinkron akses gagal: ' + e.message);
+  }
+}
+
+// Jalankan sekali dari editor.
+function pasangPemicu() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'rapikanTiapJam') {
+      ScriptApp.deleteTrigger(t);
+    }
+  });
+  ScriptApp.newTrigger('rapikanTiapJam').timeBased().everyHours(1).create();
+}
