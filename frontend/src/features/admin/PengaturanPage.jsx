@@ -109,7 +109,7 @@ function DataTerhapus() {
       ) : !items.length ? (
         <p className="panel-body form-hint">Tidak ada data yang terhapus.</p>
       ) : (
-        <table className="data-table">
+        <table className="data-table tabel-kartu">
           <thead>
             <tr><th>Data</th><th>Jenis</th><th>Dihapus</th><th><span className="sr-only">Aksi</span></th></tr>
           </thead>

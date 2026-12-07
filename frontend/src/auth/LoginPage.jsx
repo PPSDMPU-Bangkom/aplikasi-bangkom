@@ -59,7 +59,8 @@ export default function LoginPage() {
         text: 'signin_with',
         shape: 'rectangular',
         locale: 'id',
-        width: 354
+        // Lebar tetap membuat tombol keluar layar di HP.
+        width: Math.min(354, buttonRef.current.clientWidth || 354)
       });
       setGisReady(true);
     }

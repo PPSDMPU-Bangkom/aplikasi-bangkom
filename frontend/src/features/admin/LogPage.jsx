@@ -39,7 +39,7 @@ export default function LogPage() {
         ) : !data.items.length ? (
           <EmptyState icon={History} title="Belum ada aktivitas" description="Catatan muncul setelah ada yang memakai aplikasi." />
         ) : (
-          <table className="data-table">
+          <table className="data-table tabel-kartu">
             <thead>
               <tr><th>Waktu</th><th>Anggota</th><th>Aktivitas</th></tr>
             </thead>

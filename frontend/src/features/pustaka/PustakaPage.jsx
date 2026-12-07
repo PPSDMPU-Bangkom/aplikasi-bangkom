@@ -140,7 +140,7 @@ export default function PustakaPage({ modul }) {
           <EmptyState icon={IKON[modul]} title={semua.length ? 'Tidak ada yang cocok' : `Belum ada ${cfg.benda}`}
             description={semua.length ? 'Ubah kata pencarian atau saringan.' : `Tambahkan ${cfg.benda} pertama lewat tombol di atas.`} />
         ) : (
-          <table className="data-table pustaka-tabel">
+          <table className="data-table tabel-kartu">
             <thead>
               <tr><th>{cfg.labelJudul}</th>{KOLOM[modul].map(([label]) => <th key={label}>{label}</th>)}</tr>
             </thead>
