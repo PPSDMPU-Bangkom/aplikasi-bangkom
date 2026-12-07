@@ -11,6 +11,7 @@ import {
   Home,
   LogOut,
   Mail,
+  UserRound,
   Users
 } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext.jsx';
@@ -104,6 +105,11 @@ export default function AppLayout() {
                 <span className="sr-only"> belum dibaca</span>
               </span>
             )}
+          </NavLink>
+
+          <NavLink to="/profil" className={navClass}>
+            <UserRound size={16} aria-hidden="true" />
+            <span>Profil</span>
           </NavLink>
 
           {user?.role === 'admin' && (

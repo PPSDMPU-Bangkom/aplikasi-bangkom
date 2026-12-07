@@ -12,6 +12,7 @@ import SuratDetailPage from './features/surat/SuratDetailPage.jsx';
 import TugasSayaPage from './features/tugas/TugasSayaPage.jsx';
 import AbsensiPage from './features/absensi/AbsensiPage.jsx';
 import NotifikasiPage from './features/notifikasi/NotifikasiPage.jsx';
+import ProfilPage from './features/profil/ProfilPage.jsx';
 
 function AdminRoute({ children }) {
   const { user } = useAuth();
@@ -60,6 +61,7 @@ export default function App() {
         <Route path="/tugas" element={<TugasSayaPage />} />
         <Route path="/absensi" element={<AbsensiPage />} />
         <Route path="/notifikasi" element={<NotifikasiPage />} />
+        <Route path="/profil" element={<ProfilPage />} />
         <Route
           path="/anggota"
           element={

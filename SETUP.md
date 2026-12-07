@@ -590,3 +590,52 @@ Pada paket gratis Supabase, proyek akan otomatis dijeda (*paused*) apabila tidak
 3. Jika muncul status **Project is paused**, klik tombol hijau **Restore project** (atau **Unpause**).
 4. Tunggu sekitar **1–2 menit** hingga status proyek berubah menjadi **Active / Healthy**. Tidak ada data yang hilang saat proyek dijeda.
 5. Setelah aktif kembali, buka halaman aplikasi di browser dan muat ulang (*refresh*) untuk memastikan aplikasi sudah bisa diakses normal.
+
+## E. Email pemberitahuan
+
+Yang dikirim dari akun bangkom: disposisi baru, komentar/laporan baru, serta pengingat tenggat
+(3 hari dan 1 hari sebelumnya, hari pertama terlambat, lalu tiap Senin). Beberapa pemberitahuan
+untuk satu orang digabung jadi satu email. Pengingat agenda menyusul bersama fitur Agenda.
+
+**Perhatian:** setelah langkah E3, email sungguhan terkirim ke alamat anggota yang ada di database.
+Di uji coba, pastikan daftar anggotanya hanya berisi alamat yang memang boleh menerima email.
+
+### E1. Kirim kode terbaru (dikerjakan Claude setelah Anda izinkan)
+
+```powershell
+cd "C:\Users\stefa\Desktop\Aplikasi Bangkom\berkas"
+```
+
+```powershell
+clasp push --force
+```
+
+### E2. Isi alamat aplikasi (Anda sendiri, boleh dilewati)
+
+1. Buka https://script.google.com dengan akun bangkom, pilih proyek berkas.
+2. **Project Settings** → **Script Properties** → **Add script property**.
+3. Property `APP_URL`, isinya alamat aplikasi (alamat GitHub Pages), lalu **Save script properties**.
+
+Tanpa `APP_URL`, email tetap terkirim tetapi tidak berisi tautan.
+
+### E3. Beri izin dan pasang jadwal (Anda sendiri)
+
+1. Klik ikon **Editor** (`< >`), buka file `Rapikan.gs`.
+2. Pilih fungsi **pasangPemicu** → **Run**.
+3. Muncul permintaan izin baru (mengirim email): pilih akun bangkom, lalu setujui.
+4. Klik ikon jam **Triggers**: harus ada empat jadwal, termasuk `kirimEmailTertunda`
+   (tiap 10 menit) dan `pengingatPagi` (sekitar pukul 07.00).
+
+### E4. Cara mengetes
+
+1. Dari akun anggota kedua, beri komentar pada surat yang Anda catat.
+2. Tunggu paling lama 10 menit, lalu cek kotak masuk Anda (juga folder spam).
+3. Di menu **Profil**, matikan **Komentar dan laporan**, ulangi: email tidak datang,
+   tetapi pemberitahuan di aplikasi tetap muncul.
+
+### Batas yang perlu diketahui
+
+- Akun Gmail biasa bisa mengirim sekitar 100 penerima per hari; 5 disisakan untuk pengingat pagi.
+- Email yang gagal tidak diulang otomatis (supaya tidak ada yang menerima dua kali).
+  Pemberitahuannya tetap ada di aplikasi.
+- Pemberitahuan yang lebih dari 3 hari belum terkirim tidak dikirim lagi.

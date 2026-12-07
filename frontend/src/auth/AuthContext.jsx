@@ -79,6 +79,7 @@ export function AuthProvider({ children }) {
         setAuthError,
         loginWithGoogle,
         logout,
+        perbaruiUser: setUser,
         refreshUser: checkSession
       }}
     >

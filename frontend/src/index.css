@@ -2076,3 +2076,49 @@ textarea {
     background: var(--bg-subtle);
   }
 }
+
+/* Halaman Profil */
+.profil-identitas {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-4);
+  overflow-wrap: anywhere; /* nama atau email panjang tidak melebar */
+}
+.profil-identitas p { margin: 0; }
+.profil-foto {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  display: grid;
+  place-items: center;
+  background: var(--navy-800);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 600;
+}
+.profil-nama { font-size: 18px; font-weight: 600; }
+.pref-list { display: grid; margin-top: var(--sp-3); }
+.pref-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: var(--sp-3) 0;
+  border-top: 1px solid var(--border);
+  cursor: pointer;
+}
+.pref-item input { margin-top: 3px; }
+.pref-item strong, .pref-item .form-hint { display: block; }
+.saldo-ringkas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4) 48px;
+  margin: 0;
+  padding: var(--sp-4);
+}
+.saldo-ringkas dt { font-size: 13px; color: var(--text-muted); }
+.saldo-ringkas dd { margin: 0; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.saldo-ringkas .saldo-minus { color: var(--danger); }
+.panel-body > p.form-hint:first-child { margin: 0; }
