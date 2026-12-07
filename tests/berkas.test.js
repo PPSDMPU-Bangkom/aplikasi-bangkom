@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-const FILE = ['Main.js', 'Supabase.js', 'Drive.js', 'Unggah.js', 'Rapikan.js'];
+const FILE = ['Main.js', 'Supabase.js', 'Drive.js', 'Unggah.js', 'Rapikan.js', 'Email.js'];
 const PEMILIK = 'bangkom@uji.test';
 // Objek dari sandbox punya prototipe sendiri; disalin dulu supaya bisa dibandingkan.
 const salin = (x) => JSON.parse(JSON.stringify(x));
@@ -58,7 +58,8 @@ function driveTiruan() {
   };
 }
 
-function muat({ props = {}, jawab = () => ({}) } = {}) {
+function muat({ props = {}, jawab = () => ({}), kuota = 100 } = {}) {
+  const surel = [];
   const drive = driveTiruan();
   const panggilan = [];
   const pemicu = [];
@@ -89,12 +90,16 @@ function muat({ props = {}, jawab = () => ({}) } = {}) {
       MimeType: { JSON: 'json' },
       createTextOutput: (teks) => ({ teks, setMimeType() { return this; } })
     },
+    MailApp: {
+      getRemainingDailyQuota: () => kuota,
+      sendEmail: (pesan) => { if (pesan.to.startsWith('rusak')) throw new Error('alamat ditolak'); surel.push(pesan); }
+    },
     ScriptApp: {
       getProjectTriggers: () => [...pemicu],
       deleteTrigger: (t) => pemicu.splice(pemicu.indexOf(t), 1),
       newTrigger: (fungsi) => {
         const buat = (jam) => ({ create: () => pemicu.push({ getHandlerFunction: () => fungsi, jam }) });
-        return { timeBased: () => ({ everyHours: buat, atHour: (pukul) => ({ everyDays: () => buat(`pukul ${pukul}`) }) }) };
+        return { timeBased: () => ({ everyHours: buat, everyMinutes: (n) => buat(`${n} menit`), atHour: (pukul) => ({ everyDays: () => buat(`pukul ${pukul}`) }) }) };
       }
     },
     console: { error: (...a) => catatan.push(a.join(' ')), log: () => {} }
@@ -104,7 +109,7 @@ function muat({ props = {}, jawab = () => ({}) } = {}) {
 
   const kirim = (action, payload, session = 'token-uji') =>
     JSON.parse(box.doPost({ postData: { contents: JSON.stringify({ action, session, payload }) } }).teks);
-  return { box, drive, panggilan, pemicu, catatan, simpan, kirim };
+  return { box, drive, panggilan, pemicu, catatan, simpan, kirim, surel };
 }
 
 // Sandbox dengan folder uji yang sudah disiapkan.
@@ -296,5 +301,49 @@ test('rapikanTiapJam tetap menyinkronkan walau arsip gagal; pemicu tidak bergand
   assert.match(s.catatan.join(' '), /Rapikan arsip gagal/);
   s.box.pasangPemicu();
   s.box.pasangPemicu();
-  assert.deepEqual(s.pemicu.map((p) => [p.getHandlerFunction(), p.jam]), [['rapikanTiapJam', 1], ['cadanganHarian', 'pukul 1']]);
+  assert.deepEqual(s.pemicu.map((p) => [p.getHandlerFunction(), p.jam]), [
+    ['rapikanTiapJam', 1], ['cadanganHarian', 'pukul 1'], ['kirimEmailTertunda', '10 menit'], ['pengingatPagi', 'pukul 7']
+  ]);
+});
+
+const paket = (email, items) => ({ user_id: email, nama: 'Budi', email, items });
+const butir = (id, judul) => ({ id, judul, pesan: 'Ani: Hadiri', tautan: '/persuratan/s-1' });
+
+test('email: satu pesan per orang dengan tautan, lalu hasilnya dilaporkan', () => {
+  const s = muat({
+    props: { APP_URL: 'https://contoh.test/app/' },
+    jawab: (f) => (f === 'email_ambil'
+      ? { penerima: [paket('budi@uji.test', [butir('n1', 'Disposisi baru:\nRapat'), butir('n2', 'Komentar baru: Rapat')]), paket('rusak@uji.test', [butir('n3', 'Tenggat besok: Rapat')])] }
+      : {})
+  });
+  s.box.kirimEmailTertunda();
+
+  assert.deepEqual(salin(s.panggilan[0].isi), { batas: 95 }, 'sisakan kuota untuk pengingat pagi');
+  assert.equal(s.panggilan[0].headers.apikey, KUNCI);
+  assert.equal(s.surel.length, 1);
+  assert.equal(s.surel[0].to, 'budi@uji.test');
+  assert.equal(s.surel[0].name, 'Aplikasi Bangkom');
+  assert.equal(s.surel[0].subject, 'Bangkom: 2 pemberitahuan');
+  assert.match(s.surel[0].body, /Halo Budi,/);
+  assert.ok(s.surel[0].body.includes(['Disposisi baru: Rapat', 'Ani: Hadiri', 'https://contoh.test/app/#/persuratan/s-1'].join('\n')));
+  assert.deepEqual(salin(s.panggilan[1].isi), { terkirim: ['n1', 'n2'], gagal: ['n3'] });
+  assert.match(s.catatan.join(' '), /alamat ditolak/);
+});
+
+test('email: satu butir memakai judulnya; tanpa APP_URL tidak ada tautan', () => {
+  const s = muat({ jawab: (f) => (f === 'email_ambil' ? { penerima: [paket('budi@uji.test', [butir('n1', 'Tenggat besok: Rapat')])] } : {}) });
+  s.box.kirimEmailTertunda();
+  assert.equal(s.surel[0].subject, 'Tenggat besok: Rapat');
+  assert.doesNotMatch(s.surel[0].body, /http|persuratan/);
+});
+
+test('email: kuota habis tidak mengambil antrean; pagi hari membuat pengingat dan boleh memakai semua kuota', () => {
+  const habis = muat({ kuota: 5 });
+  habis.box.kirimEmailTertunda();
+  assert.equal(habis.panggilan.length, 0);
+
+  const pagi = muat({ kuota: 5, jawab: (f) => (f === 'email_ambil' ? { penerima: [] } : {}) });
+  pagi.box.pengingatPagi();
+  assert.deepEqual(pagi.panggilan.map((p) => p.fungsi), ['email_pengingat', 'email_ambil']);
+  assert.deepEqual(salin(pagi.panggilan[1].isi), { batas: 5 });
 });

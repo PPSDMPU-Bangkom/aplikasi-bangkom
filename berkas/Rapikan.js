@@ -119,7 +119,7 @@ function rapikanTiapJam() {
 
 // Jalankan sekali dari editor.
 function pasangPemicu() {
-  var fungsiTerjadwal = ['rapikanTiapJam', 'cadanganHarian'];
+  var fungsiTerjadwal = ['rapikanTiapJam', 'cadanganHarian', 'kirimEmailTertunda', 'pengingatPagi'];
   ScriptApp.getProjectTriggers().forEach(function (t) {
     if (fungsiTerjadwal.indexOf(t.getHandlerFunction()) !== -1) {
       ScriptApp.deleteTrigger(t);
@@ -127,4 +127,6 @@ function pasangPemicu() {
   });
   ScriptApp.newTrigger('rapikanTiapJam').timeBased().everyHours(1).create();
   ScriptApp.newTrigger('cadanganHarian').timeBased().atHour(1).everyDays(1).create();
+  ScriptApp.newTrigger('kirimEmailTertunda').timeBased().everyMinutes(10).create();
+  ScriptApp.newTrigger('pengingatPagi').timeBased().atHour(7).everyDays(1).create();
 }

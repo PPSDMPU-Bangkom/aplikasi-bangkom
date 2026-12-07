@@ -152,6 +152,9 @@ function muat({ props = {}, jawab = () => ({}), tanggalWib = '2026-12-07', sheet
       },
       newTrigger: (fungsi) => ({
         timeBased: () => ({
+          everyMinutes: (n) => ({
+            create: () => pemicu.push({ getHandlerFunction: () => fungsi, tipe: 'menit', nilai: n })
+          }),
           everyHours: (jam) => ({
             create: () => pemicu.push({ getHandlerFunction: () => fungsi, tipe: 'jam', nilai: jam })
           }),
@@ -292,12 +295,12 @@ test('pindah dari Spreadsheet membaca nilai tampilan semua sheet sesuai peta dan
   assert.equal(sheetKurang.panggilan.length, 0);
 });
 
-test('pasangPemicu memasang dua pemicu tanpa berganda', () => {
+test('pasangPemicu memasang empat pemicu tanpa berganda', () => {
   const s = muat();
   s.box.pasangPemicu();
   s.box.pasangPemicu();
 
-  assert.equal(s.pemicu.length, 2);
+  assert.equal(s.pemicu.length, 4);
   const perFungsi = Object.fromEntries(s.pemicu.map((p) => [p.getHandlerFunction(), p]));
   assert.deepEqual(
     { fungsi: perFungsi.rapikanTiapJam.getHandlerFunction(), tipe: perFungsi.rapikanTiapJam.tipe, nilai: perFungsi.rapikanTiapJam.nilai },
