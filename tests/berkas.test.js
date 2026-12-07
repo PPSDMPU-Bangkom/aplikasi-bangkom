@@ -92,7 +92,10 @@ function muat({ props = {}, jawab = () => ({}) } = {}) {
     ScriptApp: {
       getProjectTriggers: () => [...pemicu],
       deleteTrigger: (t) => pemicu.splice(pemicu.indexOf(t), 1),
-      newTrigger: (fungsi) => ({ timeBased: () => ({ everyHours: (jam) => ({ create: () => pemicu.push({ getHandlerFunction: () => fungsi, jam }) }) }) })
+      newTrigger: (fungsi) => {
+        const buat = (jam) => ({ create: () => pemicu.push({ getHandlerFunction: () => fungsi, jam }) });
+        return { timeBased: () => ({ everyHours: buat, atHour: (pukul) => ({ everyDays: () => buat(`pukul ${pukul}`) }) }) };
+      }
     },
     console: { error: (...a) => catatan.push(a.join(' ')), log: () => {} }
   };
@@ -280,5 +283,5 @@ test('rapikanTiapJam tetap menyinkronkan walau arsip gagal; pemicu tidak bergand
   assert.match(s.catatan.join(' '), /Rapikan arsip gagal/);
   s.box.pasangPemicu();
   s.box.pasangPemicu();
-  assert.deepEqual(s.pemicu.map((p) => [p.getHandlerFunction(), p.jam]), [['rapikanTiapJam', 1]]);
+  assert.deepEqual(s.pemicu.map((p) => [p.getHandlerFunction(), p.jam]), [['rapikanTiapJam', 1], ['cadanganHarian', 'pukul 1']]);
 });

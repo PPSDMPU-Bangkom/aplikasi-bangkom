@@ -115,10 +115,12 @@ function rapikanTiapJam() {
 
 // Jalankan sekali dari editor.
 function pasangPemicu() {
+  var fungsiTerjadwal = ['rapikanTiapJam', 'cadanganHarian'];
   ScriptApp.getProjectTriggers().forEach(function (t) {
-    if (t.getHandlerFunction() === 'rapikanTiapJam') {
+    if (fungsiTerjadwal.indexOf(t.getHandlerFunction()) !== -1) {
       ScriptApp.deleteTrigger(t);
     }
   });
   ScriptApp.newTrigger('rapikanTiapJam').timeBased().everyHours(1).create();
+  ScriptApp.newTrigger('cadanganHarian').timeBased().atHour(1).everyDays(1).create();
 }
