@@ -195,7 +195,10 @@ export const KASUS_BACA = [
   ...SEED_LAMA.Surat.filter((s) => s.deleted !== 'true').flatMap((s) => [
     ['surat.detail', { id: s.id }, PELAKU.ADMIN],
     ['surat.detail', { id: s.id }, PELAKU.BUDI]
-  ])
+  ]),
+  ['tugas.list', {}, PELAKU.ADMIN],
+  ['tugas.list', {}, PELAKU.BUDI],
+  ['tugas.list', {}, PELAKU.CITRA]
 ];
 
 export const KASUS_TOLAK = [
@@ -209,5 +212,14 @@ export const KASUS_TOLAK = [
   ['surat.detail', { id: 'sm-3' }, PELAKU.ADMIN], // dokumen terhapus
   ['surat.delete', { id: 'sm-1' }, PELAKU.CITRA],
   ['surat.toggleTerlaksana', { id: 'sm-1' }, PELAKU.BUDI],
-  ['surat.deleteFile', { id: 'f-1' }, PELAKU.CITRA]
+  ['surat.deleteFile', { id: 'f-1' }, PELAKU.CITRA],
+  ['disposisi.create', { surat_id: 'sm-1', penerima_ids: ['a-dewi'], instruksi: 'x' }, PELAKU.BUDI],
+  ['disposisi.updateStatus', { id: 'd-1', status: 'selesai' }, PELAKU.CITRA],
+  ['disposisi.update', { id: 'd-1', instruksi: 'x' }, PELAKU.CITRA],
+  ['disposisi.update', { id: 'd-3', instruksi: 'x' }, PELAKU.ADMIN], // sudah Selesai
+  ['disposisi.delete', { id: 'd-9' }, PELAKU.ADMIN], // sudah terhapus
+  ['tindaklanjut.create', { surat_id: 'sm-1' }, PELAKU.BUDI],
+  ['tindaklanjut.delete', { id: 't-1' }, PELAKU.CITRA],
+  ['komentar.create', { surat_id: 'sm-3', isi: 'x' }, PELAKU.BUDI],
+  ['komentar.delete', { id: 'k-1' }, PELAKU.BUDI]
 ];
