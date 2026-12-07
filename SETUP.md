@@ -370,3 +370,28 @@ Saldo 2026 hanya berkurang oleh cuti bertanggal **sesudah** hari admin mengisi s
 2. Tambah 1 laporan tindak lanjut (dengan lampiran file) dan 1 komentar memakai **Akun A**.
 3. Masuk sebagai **Akun B** (anggota biasa) → tombol **Hapus** tidak muncul pada laporan dan komentar milik Akun A.
 4. Masuk kembali sebagai **Akun A** (atau **Admin**) → klik **Hapus** pada laporan dan komentar, konfirmasi di dialog → keduanya hilang dari halaman, file laporan berpindah ke folder `Arsip` di Drive, dan muncul entri penghapusan di **Riwayat Aktivitas**.
+
+---
+
+# Akun yang dipakai (sejak 7 Desember 2026)
+
+| Bagian | Nilai |
+|---|---|
+| Akun Google pemilik data | bangkom.ppsdmpu@gmail.com |
+| GitHub | https://github.com/PPSDMPU-Bangkom/aplikasi-bangkom |
+| Alamat situs | https://ppsdmpu-bangkom.github.io/aplikasi-bangkom/ |
+| Project Google Cloud | `aplikasi-bangkom-517010` |
+| Project Apps Script | "Aplikasi Bangkom Backend" |
+| Folder Drive | "Aplikasi Bangkom" |
+
+Script ID Apps Script tersimpan di `backend/.clasp.json` (tidak ikut ke GitHub). Alamat Web App ada di `frontend/src/config.js`.
+
+## Kalau muncul "Anda tidak memiliki izin untuk mengakses dokumen yang diminta"
+
+Penyebab yang pernah terjadi: **penyimpanan Google Drive akun pemilik data penuh**. Saat penuh, data masih bisa dibaca tetapi tidak bisa disimpan, dan Gmail akun itu juga tidak bisa menerima email.
+
+1. Login sebagai akun pemilik data, lalu buka https://drive.google.com/drive/quota.
+2. Kalau terpakai melebihi batas, kosongkan file besar (unduh dulu sebagai cadangan), lalu **kosongkan Sampah**, atau tambah penyimpanan.
+3. Jalankan ulang `setup()`.
+
+Semua file yang diunggah lewat aplikasi ikut memakai jatah akun ini, jadi cek penyimpanannya sesekali.
