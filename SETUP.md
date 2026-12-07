@@ -674,3 +674,42 @@ Tidak perlu izin baru dan tidak perlu menjalankan `pasangPemicu` lagi.
 4. Hapus salah satu file: paling lama satu jam kemudian file itu pindah ke folder **Arsip** di Drive.
 5. Besok paginya (sekitar pukul 07.00) peserta menerima pengingat. Untuk mengetes tanpa menunggu,
    buat kegiatan bertanggal besok lalu jalankan fungsi `pengingatPagi` di Apps Script (`Email.gs`).
+
+## G. Dokumen, Regulasi, Kontak, Pencarian, Pengaturan, dan HP
+
+### G1. Perbarui database (dikerjakan Claude di proyek uji coba)
+
+File `supabase/migrations/0014_pustaka.sql` dijalankan sekali, setelah 0001 sampai 0013.
+
+### G2. Perbarui Apps Script (dikerjakan Claude setelah Anda izinkan)
+
+Dibutuhkan untuk unggah file dokumen dan regulasi, unggah notulen, serta mengembalikan file milik data
+yang dipulihkan. Perintahnya sama dengan **F1**; cukup sekali untuk F dan G.
+
+### G3. Cara mengetes
+
+1. **Bank Dokumen** → **Tambah dokumen** → simpan → **Upload versi baru**. Unggah file kedua:
+   file pertama tetap ada sebagai Versi 1.
+2. **Pustaka Regulasi**: tambah satu regulasi berstatus **Diganti**, isi "Diganti oleh", lalu saring
+   menurut tahun dan status.
+3. **Buku Kontak**: tambah kontak dengan nomor HP dan email, lalu tekan tombol telepon, WhatsApp, dan email dari HP.
+4. Kotak **Cari di semua data**: ketik sebagian judul data di atas.
+5. Akun admin → **Pengaturan**: tambah satu kategori, simpan, lalu pastikan muncul di form.
+6. Hapus satu data, lalu pulihkan di **Pengaturan → Data terhapus**. File kembali bisa dibuka paling
+   lama satu jam kemudian (tersimpan di folder `Bank Dokumen & Template/Dipulihkan`).
+7. Akun anggota biasa: menu Pengaturan dan Log Aktivitas tidak boleh terlihat.
+
+### G4. Memasang di HP (setelah aplikasi terbit di alamat https)
+
+- **Android (Chrome):** buka aplikasi → menu titik tiga → **Instal aplikasi**.
+- **iPhone (Safari):** buka aplikasi → tombol **Bagikan** → **Tambah ke Layar Utama**.
+
+Tanpa internet, aplikasi tetap terbuka dan menampilkan **Anda sedang offline**; data tidak bisa dimuat
+atau disimpan sampai tersambung lagi.
+
+### Batas yang perlu diketahui
+
+- Ukuran file dibatasi 1 sampai 25 MB karena Apps Script menerima file sebagai teks.
+- Penomoran agenda surat tetap diisi manual.
+- Pencarian menampilkan paling banyak 10 hasil per jenis dan tidak membaca isi file.
+- iPhone menampilkan layar kosong sebentar saat aplikasi dibuka (tidak ada gambar pembuka khusus).
