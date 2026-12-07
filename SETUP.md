@@ -639,3 +639,38 @@ Tanpa `APP_URL`, email tetap terkirim tetapi tidak berisi tautan.
 - Email yang gagal tidak diulang otomatis (supaya tidak ada yang menerima dua kali).
   Pemberitahuannya tetap ada di aplikasi.
 - Pemberitahuan yang lebih dari 3 hari belum terkirim tidak dikirim lagi.
+
+## F. Agenda & Notulen
+
+Isi fitur: daftar dan kalender kegiatan, peserta, tautan surat undangan, notulen (satu per kegiatan),
+unggah file dan foto, pengingat email H-1 untuk peserta, serta tombol **Isi Dinas Luar**.
+Agenda ikut dalam cadangan harian.
+
+### F1. Perbarui Apps Script (dikerjakan Claude setelah Anda izinkan)
+
+Unggah file notulen baru bisa dipakai setelah kode berkas dikirim dan Web App diperbarui.
+
+```powershell
+cd "C:\Users\stefa\Desktop\Aplikasi Bangkom\berkas"
+```
+
+```powershell
+clasp push --force
+```
+
+```powershell
+clasp update-deployment ID_DEPLOYMENT_UJI --description "agenda"
+```
+
+`ID_DEPLOYMENT_UJI` dilihat dengan `clasp list-deployments` (yang bertanda versi angka, bukan `@HEAD`).
+Tidak perlu izin baru dan tidak perlu menjalankan `pasangPemicu` lagi.
+
+### F2. Cara mengetes
+
+1. Menu **Agenda & Notulen** → **Tambah kegiatan**, tanggal besok, centang diri sendiri sebagai peserta
+   dan **Kegiatan di luar kantor**. Setelah disimpan, muncul tawaran mengisi **Dinas Luar**.
+2. Cek menu **Absensi**: tanggal itu berstatus Dinas Luar.
+3. Di halaman kegiatan: tulis notulen, unggah satu PDF dan satu foto, lalu buka pratinjaunya.
+4. Hapus salah satu file: paling lama satu jam kemudian file itu pindah ke folder **Arsip** di Drive.
+5. Besok paginya (sekitar pukul 07.00) peserta menerima pengingat. Untuk mengetes tanpa menunggu,
+   buat kegiatan bertanggal besok lalu jalankan fungsi `pengingatPagi` di Apps Script (`Email.gs`).
