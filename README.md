@@ -14,10 +14,10 @@ Aplikasi kerja internal Unit Bangkom: persuratan, disposisi dan tindak lanjut, a
 | Bank Dokumen | Template dan dokumen dengan riwayat versi |
 | Pustaka Regulasi | Peraturan beserta status berlaku, dicabut, atau diganti |
 | Buku Kontak | Kontak mitra dengan tombol telepon, WhatsApp, dan email |
-| Notifikasi, Profil | Pemberitahuan di aplikasi dan pilihan email |
+| Notifikasi (lonceng kanan atas), Profil | Pemberitahuan di aplikasi dan pilihan email |
 | Admin | Kelola Anggota, Pengaturan (kategori, ukuran file, data terhapus), Log Aktivitas |
 
-Kotak pencarian di bagian atas menu mencari di surat, dokumen, regulasi, kontak, dan agenda sekaligus.
+Tombol bulan/matahari di kanan atas mengganti tema gelap/terang (tersimpan di perangkat). Kotak pencarian di bagian atas menu mencari di surat, dokumen, regulasi, kontak, dan agenda sekaligus.
 
 ## Susunan sistem
 

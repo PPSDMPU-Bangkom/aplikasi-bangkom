@@ -10,24 +10,24 @@
 .agenda-kalender th { padding: var(--sp-2); font-size: 12px; font-weight: 600; color: var(--text-muted); text-align: left; }
 .agenda-kalender td { height: 92px; padding: var(--sp-2); vertical-align: top; border: 1px solid var(--border); }
 .agenda-tgl { display: block; margin-bottom: 4px; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--text-muted); }
-.agenda-kalender .hari-ini .agenda-tgl { color: var(--navy-800); font-weight: 700; }
-.agenda-kalender .hari-ini { background: #eef3fa; }
+.agenda-kalender .hari-ini .agenda-tgl { color: var(--accent-text); font-weight: 700; }
+.agenda-kalender .hari-ini { background: var(--accent-soft); }
 .agenda-chip {
   display: block;
   margin-bottom: 4px;
   padding: 2px 6px;
   border-radius: var(--radius-sm);
-  background: #e3ecf7;
-  color: var(--navy-900);
+  background: var(--accent-soft);
+  color: var(--text-primary);
   font-size: 12px;
   text-decoration: none;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.agenda-chip:focus-visible { outline: 2px solid var(--navy-700); outline-offset: 1px; }
+.agenda-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 @media (hover: hover) {
-  .agenda-chip:hover { background: #d3e1f3; }
+  .agenda-chip:hover { background: color-mix(in srgb, var(--accent) 22%, var(--bg-surface)); }
 }
 
 .agenda-info { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: var(--sp-2) var(--sp-4); margin: 0; }

@@ -54,7 +54,8 @@ export default function LoginPage() {
 
       buttonRef.current.innerHTML = '';
       window.google.accounts.id.renderButton(buttonRef.current, {
-        theme: 'outline',
+        // Tombol Google ikut tema supaya tidak jadi kotak putih di mode gelap.
+        theme: document.documentElement.dataset.theme === 'dark' ? 'filled_black' : 'outline',
         size: 'large',
         text: 'signin_with',
         shape: 'rectangular',
@@ -79,6 +80,7 @@ export default function LoginPage() {
     <main className="login-page">
       <section className="login-box" aria-labelledby="login-heading">
         <div className="login-header">
+          <img src="./ikon/logo-pusbang.png" alt="Logo Pusbang Udara" className="login-logo" width="64" height="64" />
           <h1 id="login-heading" className="login-title">
             Aplikasi Bangkom
           </h1>

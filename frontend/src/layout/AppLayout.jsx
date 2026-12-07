@@ -13,7 +13,9 @@ import {
   LogOut,
   Mail,
   Menu,
+  Moon,
   Settings,
+  Sun,
   UserRound,
   Users
 } from 'lucide-react';
@@ -24,6 +26,9 @@ import { antrean } from '../lib/antreanUnggah.js';
 import StatusUnggah, { useAntrean } from '../components/StatusUnggah.jsx';
 import { ConfirmDialog } from '../components/Feedback.jsx';
 import KotakCari from '../features/cari/KotakCari.jsx';
+import { pasangTema, temaSekarang } from '../lib/tema.js';
+
+const LOGO = './ikon/logo-pusbang.png';
 
 // Menu bawah di HP; sisanya ada di balik "Lainnya".
 const MENU_HP = [
@@ -68,6 +73,15 @@ export default function AppLayout() {
   }, [muatNotif, pathname]);
 
   const belum = notif?.belum_dibaca || 0;
+  const angkaBelum = belum > 99 ? '99+' : belum;
+  const [tema, setTema] = useState(temaSekarang);
+  const gelap = tema === 'dark';
+
+  function gantiTema() {
+    const baru = gelap ? 'light' : 'dark';
+    pasangTema(baru);
+    setTema(baru);
+  }
 
   function keluar() {
     antrean.kosongkan();
@@ -79,8 +93,11 @@ export default function AppLayout() {
       <aside id="menu-utama" className={menuBuka ? 'sidebar buka' : 'sidebar'} aria-label="Navigasi utama"
         onKeyDown={(e) => e.key === 'Escape' && setMenuBuka(false)}>
         <div className="sidebar-brand">
-          <p className="sidebar-brand-title">Aplikasi Bangkom</p>
-          <p className="sidebar-brand-sub">Portal Kerja Unit</p>
+          <img src={LOGO} alt="" className="logo-pusbang" width="40" height="40" />
+          <div>
+            <p className="sidebar-brand-title">Bangkom</p>
+            <p className="sidebar-brand-sub">Pusbang Udara</p>
+          </div>
         </div>
 
         <nav className="sidebar-nav">
@@ -123,17 +140,6 @@ export default function AppLayout() {
           <NavLink to="/kontak" className={navClass}>
             <Contact size={16} aria-hidden="true" />
             <span>Buku Kontak</span>
-          </NavLink>
-
-          <NavLink to="/notifikasi" className={navClass}>
-            <Bell size={16} aria-hidden="true" />
-            <span>Notifikasi</span>
-            {belum > 0 && (
-              <span className="nav-count">
-                {belum > 99 ? '99+' : belum}
-                <span className="sr-only"> belum dibaca</span>
-              </span>
-            )}
           </NavLink>
 
           <NavLink to="/profil" className={navClass}>
@@ -191,6 +197,24 @@ export default function AppLayout() {
       </aside>
 
       <div className="main-area">
+        {/* Bar atas: logo (di HP, karena sidebar tersembunyi), tombol tema, dan lonceng notifikasi */}
+        <header className="bar-atas">
+          <NavLink to="/" className="bar-logo" aria-label="Beranda">
+            <img src={LOGO} alt="" width="32" height="32" />
+            <span>Bangkom</span>
+          </NavLink>
+          <div className="bar-aksi">
+            <button type="button" className="tombol-ikon" onClick={gantiTema}
+              aria-label={gelap ? 'Pakai tema terang' : 'Pakai tema gelap'} title={gelap ? 'Tema terang' : 'Tema gelap'}>
+              {gelap ? <Sun key="terang" size={19} aria-hidden="true" /> : <Moon key="gelap" size={19} aria-hidden="true" />}
+            </button>
+            <NavLink to="/notifikasi" className={({ isActive }) => (isActive ? 'tombol-ikon aktif' : 'tombol-ikon')}
+              aria-label={belum ? `Notifikasi, ${belum} belum dibaca` : 'Notifikasi'} title="Notifikasi">
+              <Bell size={19} aria-hidden="true" />
+              {belum > 0 && <span className="lonceng-angka" aria-hidden="true">{angkaBelum}</span>}
+            </NavLink>
+          </div>
+        </header>
         <main className="content-container">
           <Outlet context={{ notif, galatNotif, muatNotif }} />
         </main>
@@ -208,7 +232,6 @@ export default function AppLayout() {
           onClick={() => setMenuBuka((b) => !b)}>
           <Menu size={20} aria-hidden="true" />
           <span>Lainnya</span>
-          {belum > 0 && <span className="menu-hp-titik"><span className="sr-only">Ada notifikasi belum dibaca</span></span>}
         </button>
       </nav>
 
