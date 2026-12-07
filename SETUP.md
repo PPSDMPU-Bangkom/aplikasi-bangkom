@@ -538,3 +538,55 @@ di `frontend/src/config.js`.
 - Akses folder bersama dan file bukti **diatur aplikasi**. Orang yang Anda tambahkan manual di Drive
   (di luar daftar anggota aktif) akan dicabut lagi paling lambat satu jam kemudian.
 - File yang dihapus di aplikasi pindah ke **Arsip** paling lambat satu jam kemudian, tidak dihapus permanen.
+
+## D. Cadangan dan pemulihan
+
+Bagian ini menjelaskan cara kerja cadangan otomatis data aplikasi, cara memulihkan data jika suatu saat diperlukan, dan cara mengaktifkan kembali layanan Supabase apabila sempat dijeda.
+
+### 1. Apa yang dicadangkan dan di mana letaknya?
+- **Isi cadangan:** Seluruh data di database Supabase (daftar anggota, persuratan, disposisi, tindak lanjut, komentar, absensi, saldo cuti, hari libur, pengaturan, log aktivitas, dan daftar catatan file Drive). Data sesi login sementara tidak ikut dicadangkan karena pengguna cukup masuk ulang.
+- **Lokasi penyimpanan:** Di Google Drive milik akun pengelola, di dalam **Folder Utama Aplikasi** → subfolder **`Cadangan`**.
+- **Format nama file:** `cadangan-YYYY-MM-DD.json` (contoh: `cadangan-2026-12-08.json`), dibuat otomatis setiap hari pukul **01.00 WIB**.
+- **Pembersihan otomatis:** File cadangan yang berumur lebih dari **30 hari** otomatis dipindahkan ke Sampah Google Drive agar penyimpanan tidak penuh.
+- **Keamanan:** Folder `Cadangan` wajib bersifat **Privat (Hanya pemilik)**. Jika folder tersebut terdeteksi dibagikan ke orang lain, proses cadangan otomatis berhenti dan mencatat peringatan demi menjaga kerahasiaan data.
+
+### 2. Mengaktifkan pemicu otomatis (sekali saja saat pemasangan)
+1. Buka proyek **Apps Script** untuk berkas Drive.
+2. Di bilah atas editor, pilih fungsi **`pasangPemicu`**, lalu klik tombol **Jalankan (Run)**.
+3. Pastikan di menu **Pemicu (Triggers / ikon jam)** sebelah kiri muncul dua jadwal:
+   - `rapikanTiapJam` (setiap 1 jam)
+   - `cadanganHarian` (setiap hari pukul 01.00–02.00 WIB)
+
+### 3. Cara memindahkan data pertama kali dari Spreadsheet lama
+1. Pastikan database Supabase baru masih **kosong** (belum ada baris di tabel `bk.anggota`).
+2. Buka **Apps Script** → **Setelan Proyek (Project Settings)** → **Properti Skrip (Script Properties)**, lalu tambahkan properti:
+   - `SPREADSHEET_ID`: isi dengan ID file Google Spreadsheet lama.
+3. Kembali ke **Editor**, pilih fungsi **`pindahkanDariSpreadsheet`**, lalu klik **Jalankan**.
+4. Lihat bagian **Log Eksekusi** di bawah untuk memastikan jumlah baris dari setiap sheet berhasil masuk ke database. (Skrip ini hanya membaca Spreadsheet dan tidak mengubah data lama Anda).
+
+### 4. Cara memulihkan data dari file cadangan ke database kosong
+Pemulihan hanya dapat dilakukan ke database yang **belum berisi data anggota** agar tidak menimpa data yang sedang berjalan.
+
+1. Siapkan database Supabase baru yang kosong dan jalankan seluruh file migrasi SQL (`0001` sampai `0009`).
+   Isi Script Properties `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` dan
+   `frontend/src/config.js` dengan milik database baru, lalu ulangi pengaturan dashboard (bagian A).
+   Minta bantuan Claude untuk langkah ini.
+2. Buka folder **`Cadangan`** di Google Drive, klik kanan pada file `cadangan-YYYY-MM-DD.json` yang ingin dipulihkan → **Bagikan** → **Salin link**.
+3. Ambil **ID File** dari link tersebut (bagian acak di antara `/d/` dan `/view`, contoh: `1AbCdEfGhIjKlMnOpQrStUvWxYz`).
+4. Buka proyek **Apps Script**, lalu di salah satu file (atau buat fungsi sementara) panggil:
+   ```javascript
+   function jalankanPemulihan() {
+     pulihkanDariFile('TEMPEL_ID_FILE_CADANGAN_DI_SINI');
+   }
+   ```
+5. Pilih **`jalankanPemulihan`** di bilah atas lalu klik **Jalankan**.
+6. Periksa **Log Eksekusi** untuk melihat ringkasan jumlah data yang berhasil dipulihkan. Setelah selesai, jalankan **`sinkronAkses`** agar hak akses folder dan file di Google Drive kembali selaras dengan database.
+
+### 5. Cara menghidupkan kembali proyek Supabase yang dijeda (Paused)
+Pada paket gratis Supabase, proyek akan otomatis dijeda (*paused*) apabila tidak ada aktivitas selama 7 hari berturut-turut. Karena aplikasi ini memiliki jadwal otomatis setiap jam (`rapikanTiapJam`) dan setiap hari (`cadanganHarian`), proyek seharusnya tetap aktif. Namun jika suatu saat proyek sempat dijeda:
+
+1. Buka [https://supabase.com/dashboard](https://supabase.com/dashboard) dan masuk dengan akun pengelola.
+2. Pilih proyek **Aplikasi Bangkom**.
+3. Jika muncul status **Project is paused**, klik tombol hijau **Restore project** (atau **Unpause**).
+4. Tunggu sekitar **1–2 menit** hingga status proyek berubah menjadi **Active / Healthy**. Tidak ada data yang hilang saat proyek dijeda.
+5. Setelah aktif kembali, buka halaman aplikasi di browser dan muat ulang (*refresh*) untuk memastikan aplikasi sudah bisa diakses normal.
