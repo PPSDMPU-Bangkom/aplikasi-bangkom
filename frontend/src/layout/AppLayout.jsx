@@ -8,9 +8,12 @@ import {
   Contact,
   CalendarDays,
   FolderOpen,
+  History,
   Home,
   LogOut,
   Mail,
+  Menu,
+  Settings,
   UserRound,
   Users
 } from 'lucide-react';
@@ -20,12 +23,14 @@ import { getInitials } from '../lib/format.js';
 import { antrean } from '../lib/antreanUnggah.js';
 import StatusUnggah, { useAntrean } from '../components/StatusUnggah.jsx';
 import { ConfirmDialog } from '../components/Feedback.jsx';
+import KotakCari from '../features/cari/KotakCari.jsx';
 
-// Menu yang belum dibuat: ditampilkan redup supaya anggota tahu apa yang akan datang.
-const UPCOMING_MENUS = [
-  { label: 'Bank Dokumen', icon: FolderOpen },
-  { label: 'Pustaka Regulasi', icon: BookOpen },
-  { label: 'Buku Kontak', icon: Contact }
+// Menu bawah di HP; sisanya ada di balik "Lainnya".
+const MENU_HP = [
+  ['/', 'Beranda', Home],
+  ['/persuratan', 'Surat', Mail],
+  ['/tugas', 'Tugas Saya', CheckSquare],
+  ['/absensi', 'Absensi', Calendar]
 ];
 
 const navClass = ({ isActive }) => (isActive ? 'nav-item active' : 'nav-item');
@@ -35,7 +40,9 @@ export default function AppLayout() {
   const sisaUnggah = useAntrean().antre.length;
   const [tanyaKeluar, setTanyaKeluar] = useState(false);
 
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
+  const [menuBuka, setMenuBuka] = useState(false); // hanya berpengaruh di HP
+  useEffect(() => { setMenuBuka(false); }, [pathname, search]);
   const [notif, setNotif] = useState(() => dataTerakhir('notifikasi.list'));
   const [galatNotif, setGalatNotif] = useState('');
   const urutanNotif = useRef(0);
@@ -68,13 +75,15 @@ export default function AppLayout() {
 
   return (
     <div className="app-shell">
-      <aside className="sidebar" aria-label="Navigasi utama">
+      <aside id="menu-utama" className={menuBuka ? 'sidebar buka' : 'sidebar'} aria-label="Navigasi utama"
+        onKeyDown={(e) => e.key === 'Escape' && setMenuBuka(false)}>
         <div className="sidebar-brand">
           <p className="sidebar-brand-title">Aplikasi Bangkom</p>
           <p className="sidebar-brand-sub">Portal Kerja Unit</p>
         </div>
 
         <nav className="sidebar-nav">
+          <KotakCari key={pathname} />
           <NavLink to="/" end className={navClass}>
             <Home size={16} aria-hidden="true" />
             <span>Beranda</span>
@@ -100,6 +109,21 @@ export default function AppLayout() {
             <span>Agenda &amp; Notulen</span>
           </NavLink>
 
+          <NavLink to="/dokumen" className={navClass}>
+            <FolderOpen size={16} aria-hidden="true" />
+            <span>Bank Dokumen</span>
+          </NavLink>
+
+          <NavLink to="/regulasi" className={navClass}>
+            <BookOpen size={16} aria-hidden="true" />
+            <span>Pustaka Regulasi</span>
+          </NavLink>
+
+          <NavLink to="/kontak" className={navClass}>
+            <Contact size={16} aria-hidden="true" />
+            <span>Buku Kontak</span>
+          </NavLink>
+
           <NavLink to="/notifikasi" className={navClass}>
             <Bell size={16} aria-hidden="true" />
             <span>Notifikasi</span>
@@ -117,19 +141,23 @@ export default function AppLayout() {
           </NavLink>
 
           {user?.role === 'admin' && (
-            <NavLink to="/anggota" className={navClass}>
-              <Users size={16} aria-hidden="true" />
-              <span>Kelola Anggota</span>
-            </NavLink>
+            <>
+              <div className="sidebar-section-label">Admin</div>
+              <NavLink to="/anggota" className={navClass}>
+                <Users size={16} aria-hidden="true" />
+                <span>Kelola Anggota</span>
+              </NavLink>
+              <NavLink to="/pengaturan" className={navClass}>
+                <Settings size={16} aria-hidden="true" />
+                <span>Pengaturan</span>
+              </NavLink>
+              <NavLink to="/log" className={navClass}>
+                <History size={16} aria-hidden="true" />
+                <span>Log Aktivitas</span>
+              </NavLink>
+            </>
           )}
 
-          <div className="sidebar-section-label">Segera hadir</div>
-          {UPCOMING_MENUS.map(({ label, icon: Icon }) => (
-            <div key={label} className="nav-item disabled" aria-disabled="true">
-              <Icon size={16} aria-hidden="true" />
-              <span>{label}</span>
-            </div>
-          ))}
         </nav>
 
         <div className="sidebar-user">
@@ -166,6 +194,22 @@ export default function AppLayout() {
           <Outlet context={{ notif, galatNotif, muatNotif }} />
         </main>
       </div>
+
+      <nav className="menu-hp" aria-label="Menu bawah">
+        {MENU_HP.map(([ke, label, Ikon]) => (
+          <NavLink key={ke} to={ke} end={ke === '/'} onClick={() => setMenuBuka(false)}
+            className={({ isActive }) => (isActive && !menuBuka ? 'aktif' : undefined)}>
+            <Ikon size={20} aria-hidden="true" />
+            <span>{label}</span>
+          </NavLink>
+        ))}
+        <button type="button" className={menuBuka ? 'aktif' : undefined} aria-expanded={menuBuka} aria-controls="menu-utama"
+          onClick={() => setMenuBuka((b) => !b)}>
+          <Menu size={20} aria-hidden="true" />
+          <span>Lainnya</span>
+          {belum > 0 && <span className="menu-hp-titik"><span className="sr-only">Ada notifikasi belum dibaca</span></span>}
+        </button>
+      </nav>
 
       <StatusUnggah />
       <ConfirmDialog

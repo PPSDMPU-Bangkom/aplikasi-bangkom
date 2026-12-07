@@ -15,6 +15,10 @@ import NotifikasiPage from './features/notifikasi/NotifikasiPage.jsx';
 import ProfilPage from './features/profil/ProfilPage.jsx';
 import AgendaPage from './features/agenda/AgendaPage.jsx';
 import AgendaDetailPage from './features/agenda/AgendaDetailPage.jsx';
+import PustakaPage from './features/pustaka/PustakaPage.jsx';
+import CariPage from './features/cari/CariPage.jsx';
+import LogPage from './features/admin/LogPage.jsx';
+import PengaturanPage from './features/admin/PengaturanPage.jsx';
 
 function AdminRoute({ children }) {
   const { user } = useAuth();
@@ -65,7 +69,13 @@ export default function App() {
         <Route path="/notifikasi" element={<NotifikasiPage />} />
         <Route path="/agenda" element={<AgendaPage />} />
         <Route path="/agenda/:id" element={<AgendaDetailPage />} />
+        {['dokumen', 'regulasi', 'kontak'].map((m) => (
+          <Route key={m} path={`/${m}`} element={<PustakaPage key={m} modul={m} />} />
+        ))}
         <Route path="/profil" element={<ProfilPage />} />
+        <Route path="/cari" element={<CariPage />} />
+        <Route path="/pengaturan" element={<AdminRoute><PengaturanPage /></AdminRoute>} />
+        <Route path="/log" element={<AdminRoute><LogPage /></AdminRoute>} />
         <Route
           path="/anggota"
           element={

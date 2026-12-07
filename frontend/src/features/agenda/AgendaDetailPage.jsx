@@ -148,7 +148,7 @@ export default function AgendaDetailPage() {
     e.target.value = '';
     const salah = files.map((f) => validateClientFile(f, data.max_upload_mb)).find(Boolean);
     if (salah) {
-      setKabar({ type: 'error', message: salah });
+      setGalat(salah);
       return;
     }
     if (files.length) {

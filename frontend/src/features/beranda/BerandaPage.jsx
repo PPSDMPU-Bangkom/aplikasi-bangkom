@@ -4,9 +4,10 @@ import { Users } from 'lucide-react';
 import { apiRequest, dataTerakhir } from '../../api/client.js';
 import { useAuth } from '../../auth/AuthContext.jsx';
 import { ErrorBanner, SkeletonTable } from '../../components/Feedback.jsx';
-import { todayWibYmd } from '../../lib/format.js';
+import { formatTanggal, todayWibYmd } from '../../lib/format.js';
+import { geserBulan, jamKegiatan } from '../agenda/agendaUtil.js';
 import { ABSENSI_STATUS_MAP } from '../absensi/absensiConstants.js';
-import { kehadiranHariIni, suratMingguIni } from './ringkasan.js';
+import { agendaDekat, kehadiranHariIni, suratMingguIni } from './ringkasan.js';
 
 const NAMA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 
@@ -129,6 +130,12 @@ export default function BerandaPage() {
   const tugas = useData('tugas.list', {});
   const absensi = useData('absensi.list', { bulan: todayWibYmd().slice(0, 7) });
 
+  const bulanIni = todayWibYmd().slice(0, 7);
+  const agenda = useData('agenda.list', { bulan: bulanIni });
+  const agendaLanjut = useData('agenda.list', { bulan: geserBulan(bulanIni, 1) });
+  const dekat = agenda.data && agendaLanjut.data
+    && agendaDekat([...agenda.data.items, ...agendaLanjut.data.items], todayWibYmd());
+
   const belumSelesai = tugas.data?.items.filter((t) => t.kelompok !== 'selesai');
   const jumlah = (kelompok) => belumSelesai?.filter((t) => t.kelompok === kelompok).length;
   const kehadiran = absensi.data && kehadiranHariIni(absensi.data);
@@ -186,6 +193,28 @@ export default function BerandaPage() {
                 ) : (
                   <span className="badge badge-nonaktif">Belum diisi</span>
                 )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="panel" aria-labelledby="dekat-title">
+        <div className="panel-header">
+          <h2 id="dekat-title" className="panel-title">Agenda 7 hari ke depan</h2>
+          <Link to="/agenda" className="table-link">Buka Agenda</Link>
+        </div>
+        <ErrorBanner message={agenda.error || agendaLanjut.error} onRetry={() => { agenda.muat(); agendaLanjut.muat(); }} />
+        {!dekat ? (
+          !(agenda.error || agendaLanjut.error) && <SkeletonTable rows={2} cols={2} />
+        ) : !dekat.length ? (
+          <p className="panel-body form-hint">Tidak ada kegiatan dalam 7 hari ke depan.</p>
+        ) : (
+          <ul className="dekat-list">
+            {dekat.map((a) => (
+              <li key={a.id}>
+                <span className="dekat-tanggal">{formatTanggal(a.tanggal_mulai)} {jamKegiatan(a)}</span>
+                <Link to={`/agenda/${a.id}`} className="table-link">{a.judul}</Link>
               </li>
             ))}
           </ul>

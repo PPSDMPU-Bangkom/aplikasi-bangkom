@@ -1,0 +1,50 @@
+/* Bank Dokumen, Pustaka Regulasi, Buku Kontak */
+.pustaka-utama {
+  min-width: 200px;
+  overflow-wrap: anywhere;
+}
+
+.pustaka-ringkas {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.pustaka-kembali {
+  align-self: flex-start;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.pustaka-kepala {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pustaka-paragraf {
+  white-space: pre-wrap;
+}
+
+.pustaka-aksi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1);
+}
+
+.panel-body .pustaka-aksi {
+  margin-top: var(--sp-4);
+  gap: var(--sp-2);
+}
+
+.pustaka-tombol {
+  min-width: 36px;
+  min-height: 36px;
+  justify-content: center;
+}
+
+.pustaka-lebar {
+  grid-column: 1 / -1;
+}
