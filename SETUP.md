@@ -405,3 +405,68 @@ Setelah menekan Simpan, formulir langsung tertutup dan file dikirim menyusul. Pr
 3. Untuk bukti absensi: buka tanggal yang disebut di kotak merah, pilih file bukti, lalu simpan.
 4. Cara mengetes: catat surat dengan 1 file besar, pindah ke menu Beranda, tunggu tulisan **1 file selesai diunggah**, lalu buka surat itu dan cek filenya ada.
 
+
+---
+
+# Pindah ke Supabase
+
+Sedang dikerjakan di cabang `pindah-supabase`. Situs yang tayang **belum berubah**.
+Rancangan: `docs/RENCANA-PINDAH-SUPABASE.md`.
+
+## A. Pengaturan di dashboard (Anda sendiri yang mengklik)
+
+Dikerjakan dua kali: sekarang untuk proyek uji `bangkom-uji-coba`, nanti untuk proyek asli.
+Jangan menyalin *client secret* atau kunci rahasia ke chat, file proyek, atau repo.
+
+### A1. Ambil Client Secret Google
+
+1. Masuk Google Cloud Console dengan akun bangkom, pilih project `aplikasi-bangkom-517010`.
+2. Buka **Google Auth Platform → Clients**.
+3. Klik client web yang Client ID-nya sama dengan yang ada di `frontend/src/config.js`.
+4. Di bagian **Client secrets**, klik **Add secret**, lalu salin nilainya.
+   Nilai hanya ditampilkan sekali; langsung tempel di langkah A2.
+
+### A2. Nyalakan login Google di Supabase
+
+1. Buka https://supabase.com/dashboard, pilih proyeknya.
+2. Menu **Authentication → Sign In / Providers → Google**, nyalakan.
+3. **Client IDs**: tempel Client ID dari `frontend/src/config.js`.
+4. **Client Secret**: tempel nilai dari A1.
+5. **Skip nonce checks**: biarkan **mati**.
+6. Klik **Save**.
+
+### A3. Matikan login email
+
+1. Masih di **Sign In / Providers**, buka **Email**, matikan **Enable Email provider**, **Save**.
+2. Pengaturan **Allow new users to sign up** biarkan **menyala** (penyaringnya langkah A4).
+
+### A4. Pasang penjaga pendaftaran
+
+1. Menu **Authentication → Hooks** (Auth Hooks) → **Add hook** → **Before User Created**.
+2. Jenis: **Postgres**. Schema: `public`. Function: `hook_sebelum_user_dibuat`.
+3. Nyalakan, lalu **Create hook**.
+
+Hasilnya: akun Supabase hanya bisa dibuat untuk email yang terdaftar sebagai anggota aktif.
+
+### A5. Amankan akun dan bersihkan sisa uji
+
+1. Klik foto profil dashboard → **Account preferences → Security**, aktifkan verifikasi dua langkah (MFA).
+2. Khusus proyek uji: menu **Edge Functions → uji-kecepatan → Delete function**.
+
+## B. Menjalankan tes di laptop
+
+Sekali saja:
+
+```powershell
+npm install
+```
+
+```powershell
+npm install --prefix frontend
+```
+
+Setiap mau mengecek:
+
+```powershell
+npm test
+```
