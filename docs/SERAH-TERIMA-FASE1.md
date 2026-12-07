@@ -72,4 +72,7 @@ Karena kode ditulis tanpa akses eksekusi terminal maupun akun Google pemilik:
 - Pemberitahuan di dua halaman itu dibungkus `.notice-stack` (menempel saat digulir).
 - Setiap laporan punya tombol **Tambah File**.
 - Saringan tahun direset saat pindah tab; nama PIC satu per baris.
-- Belum diatur (menunggu keputusan pemilik): ubah/hapus laporan, file laporan, dan komentar.
+- Dialog hapus ditutup **setelah** muat ulang selesai (item terhapus tidak bisa diklik lagi).
+- "Status diubah …" hanya tampil saat status disposisi `proses`.
+- `.modal-box` memakai `overflow-wrap: anywhere` (nama file panjang tidak meluber).
+- Sudah diputuskan, dikerjakan di Fase 2: laporan dan komentar boleh **dihapus** pembuatnya atau admin (lihat `docs/RENCANA-FASE2.md`).

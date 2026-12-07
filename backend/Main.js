@@ -34,9 +34,25 @@ var ROUTES = {
 
   'tindaklanjut.create': { handler: handleTindakLanjutCreate, minRole: 'anggota' },
   'tindaklanjut.uploadFile': { handler: handleTindakLanjutUploadFile, minRole: 'anggota' },
+  'tindaklanjut.delete': { handler: handleTindakLanjutDelete, minRole: 'anggota' },
 
   'komentar.create': { handler: handleKomentarCreate, minRole: 'anggota' },
-  'tugas.list': { handler: handleTugasList, minRole: 'anggota' }
+  'komentar.delete': { handler: handleKomentarDelete, minRole: 'anggota' },
+  'tugas.list': { handler: handleTugasList, minRole: 'anggota' },
+
+  'absensi.list': { handler: handleAbsensiList, minRole: 'anggota' },
+  'absensi.save': { handler: handleAbsensiSave, minRole: 'anggota' },
+  'absensi.delete': { handler: handleAbsensiDelete, minRole: 'anggota' },
+  'absensi.uploadBukti': { handler: handleAbsensiUploadBukti, minRole: 'anggota' },
+  'absensi.deleteBukti': { handler: handleAbsensiDeleteBukti, minRole: 'anggota' },
+
+  'harilibur.list': { handler: handleHariLiburList, minRole: 'anggota' },
+  'harilibur.save': { handler: handleHariLiburSave, minRole: 'admin' },
+  'harilibur.delete': { handler: handleHariLiburDelete, minRole: 'admin' },
+
+  'saldocuti.list': { handler: handleSaldoCutiList, minRole: 'anggota' },
+  'saldocuti.save': { handler: handleSaldoCutiSave, minRole: 'admin' },
+  'pengaturan.updateAbsensi': { handler: handlePengaturanUpdateAbsensi, minRole: 'admin' }
 };
 
 function hasRequiredRole(userRole, minRole) {
@@ -66,7 +82,7 @@ function doGet() {
     ok: true,
     data: {
       app: 'Aplikasi Bangkom API',
-      fase: 1,
+      fase: 2,
       status: 'aktif'
     }
   });

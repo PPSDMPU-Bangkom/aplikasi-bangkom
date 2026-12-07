@@ -1,7 +1,7 @@
 /**
  * Modul Kelola Anggota (whitelist pengguna).
  * - anggota.list: dapat diakses semua anggota aktif (dibutuhkan juga untuk
- *   disposisi & absensi pada fase berikutnya).
+ *   disposisi & absensi).
  * - anggota.create, update, toggleActive, delete: khusus admin.
  */
 
@@ -15,6 +15,13 @@ function countActiveAdmins(users) {
     }
   }
   return count;
+}
+
+function combineWarnings(first, second) {
+  var list = [];
+  if (first) list.push(first);
+  if (second) list.push(second);
+  return list.join(' ');
 }
 
 /**
@@ -84,6 +91,11 @@ function handleAnggotaCreate(payload, ctx) {
     }, ctx.user.id);
 
     var driveSync = syncMemberFolderAccess(email, true);
+    var buktiWarning = '';
+    if (role === 'admin' && typeof syncAbsensiBuktiAccessForUser === 'function') {
+      buktiWarning = syncAbsensiBuktiAccessForUser(created, 'grant_all').warning;
+    }
+
     dbWriteLog(ctx.user.id, 'create', 'Users', created.id, {
       nama: nama,
       email: email,
@@ -92,7 +104,7 @@ function handleAnggotaCreate(payload, ctx) {
 
     return {
       item: toPublicUser(created),
-      warning: driveSync.warning
+      warning: combineWarnings(driveSync.warning, buktiWarning)
     };
   });
 }
@@ -137,13 +149,25 @@ function handleAnggotaUpdate(payload, ctx) {
       role: role
     }, ctx.user.id);
 
+    // Sinkronkan akses file bukti absensi jika peran anggota aktif berubah.
+    var buktiWarning = '';
+    if (
+      target.aktif === 'true' &&
+      target.role !== role &&
+      typeof syncAbsensiBuktiAccessForUser === 'function'
+    ) {
+      var mode = role === 'admin' ? 'grant_all' : 'revoke_others';
+      buktiWarning = syncAbsensiBuktiAccessForUser(updated, mode).warning;
+    }
+
     dbWriteLog(ctx.user.id, 'update', 'Users', id, {
       nama: nama,
       role: role
     });
 
     return {
-      item: toPublicUser(updated)
+      item: toPublicUser(updated),
+      warning: buktiWarning
     };
   });
 }
@@ -182,6 +206,14 @@ function handleAnggotaToggleActive(payload, ctx) {
     }, ctx.user.id);
 
     var driveSync = syncMemberFolderAccess(target.email, nextActive);
+    var buktiWarning = '';
+    if (typeof syncAbsensiBuktiAccessForUser === 'function') {
+      var mode = !nextActive
+        ? 'revoke_all'
+        : (updated.role === 'admin' ? 'grant_all' : 'grant_own');
+      buktiWarning = syncAbsensiBuktiAccessForUser(updated, mode).warning;
+    }
+
     dbWriteLog(ctx.user.id, nextActive ? 'activate' : 'deactivate', 'Users', id, {
       email: target.email,
       aktif: nextActive
@@ -189,7 +221,7 @@ function handleAnggotaToggleActive(payload, ctx) {
 
     return {
       item: toPublicUser(updated),
-      warning: driveSync.warning
+      warning: combineWarnings(driveSync.warning, buktiWarning)
     };
   });
 }
@@ -228,6 +260,11 @@ function handleAnggotaDelete(payload, ctx) {
     }, ctx.user.id);
 
     var driveSync = syncMemberFolderAccess(target.email, false);
+    var buktiWarning = '';
+    if (typeof syncAbsensiBuktiAccessForUser === 'function') {
+      buktiWarning = syncAbsensiBuktiAccessForUser(target, 'revoke_all').warning;
+    }
+
     dbWriteLog(ctx.user.id, 'delete', 'Users', id, {
       email: target.email
     });
@@ -235,7 +272,7 @@ function handleAnggotaDelete(payload, ctx) {
     return {
       deleted: true,
       id: id,
-      warning: driveSync.warning
+      warning: combineWarnings(driveSync.warning, buktiWarning)
     };
   });
 }

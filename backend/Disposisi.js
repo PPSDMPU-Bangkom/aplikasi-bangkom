@@ -7,6 +7,8 @@
  *   dilakukan oleh penerima disposisi tersebut (dicek di backend).
  * - Mengubah atau menghapus disposisi boleh oleh pembuat disposisi atau admin
  *   selama statusnya belum Selesai.
+ * - Menghapus laporan tindak lanjut dan komentar boleh oleh pembuatnya atau admin
+ *   (soft delete; file laporan dipindah ke Arsip; tercatat di log).
  */
 
 var ALLOWED_DISPOSISI_STATUS = ['belum_dikerjakan', 'proses', 'selesai'];
@@ -50,6 +52,20 @@ function assertCanManageDisposisi(disposisi, actor) {
       'Hanya pembuat disposisi atau admin yang dapat mengubah atau menghapus disposisi ini.'
     );
   }
+}
+
+/**
+ * Mengecek izin hapus laporan tindak lanjut: pembuat atau admin.
+ */
+function canDeleteTindakLanjut(tl, actor) {
+  return actor.role === 'admin' || tl.created_by === actor.id;
+}
+
+/**
+ * Mengecek izin hapus komentar: pembuat atau admin.
+ */
+function canDeleteKomentar(komentar, actor) {
+  return actor.role === 'admin' || komentar.created_by === actor.id;
 }
 
 /**
@@ -394,6 +410,54 @@ function handleTindakLanjutUploadFile(payload, ctx) {
 }
 
 /**
+ * Action: tindaklanjut.delete (soft delete, hanya pembuat atau admin; file dipindah ke Arsip)
+ */
+function handleTindakLanjutDelete(payload, ctx) {
+  var id = String((payload && payload.id) || '').trim();
+  if (!id) {
+    throw createAppError('VALIDATION', 'ID laporan tindak lanjut wajib diisi.');
+  }
+
+  return withScriptLock(function () {
+    var tl = dbFindById('TindakLanjut', id);
+    if (!tl) {
+      throw createAppError('NOT_FOUND', 'Laporan tindak lanjut tidak ditemukan.');
+    }
+
+    if (!canDeleteTindakLanjut(tl, ctx.user)) {
+      throw createAppError(
+        'FORBIDDEN',
+        'Hanya pembuat laporan atau admin yang dapat menghapus laporan tindak lanjut ini.'
+      );
+    }
+
+    var gagalArsip = [];
+    var files = parseJsonSafe(tl.file_ids, []);
+    for (var i = 0; i < files.length; i++) {
+      if (files[i] && files[i].drive_file_id) {
+        if (!moveFileToArchive(files[i].drive_file_id).ok) {
+          gagalArsip.push(files[i].nama || files[i].drive_file_id);
+        }
+      }
+    }
+
+    dbUpdate('TindakLanjut', id, { deleted: 'true' }, ctx.user.id);
+    dbWriteLog(ctx.user.id, 'delete', 'TindakLanjut', id, {
+      surat_id: tl.surat_id,
+      disposisi_id: tl.disposisi_id || ''
+    });
+
+    return {
+      deleted: true,
+      id: id,
+      warning: gagalArsip.length
+        ? 'Laporan sudah dihapus, tetapi file ini gagal dipindahkan ke Arsip: ' + gagalArsip.join(', ')
+        : ''
+    };
+  });
+}
+
+/**
  * Action: komentar.create
  */
 function handleKomentarCreate(payload, ctx) {
@@ -431,6 +495,40 @@ function handleKomentarCreate(payload, ctx) {
         created_by: created.created_by,
         created_by_nama: ctx.user.nama
       }
+    };
+  });
+}
+
+/**
+ * Action: komentar.delete (soft delete, hanya pembuat atau admin)
+ */
+function handleKomentarDelete(payload, ctx) {
+  var id = String((payload && payload.id) || '').trim();
+  if (!id) {
+    throw createAppError('VALIDATION', 'ID komentar wajib diisi.');
+  }
+
+  return withScriptLock(function () {
+    var kom = dbFindById('Komentar', id);
+    if (!kom) {
+      throw createAppError('NOT_FOUND', 'Komentar tidak ditemukan.');
+    }
+
+    if (!canDeleteKomentar(kom, ctx.user)) {
+      throw createAppError(
+        'FORBIDDEN',
+        'Hanya pembuat komentar atau admin yang dapat menghapus komentar ini.'
+      );
+    }
+
+    dbUpdate('Komentar', id, { deleted: 'true' }, ctx.user.id);
+    dbWriteLog(ctx.user.id, 'delete', 'Komentar', id, {
+      surat_id: kom.surat_id
+    });
+
+    return {
+      deleted: true,
+      id: id
     };
   });
 }

@@ -1,18 +1,18 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Users } from 'lucide-react';
-import { apiRequest } from '../../api/client.js';
+import { apiRequest, dataTerakhir } from '../../api/client.js';
 import { useAuth } from '../../auth/AuthContext.jsx';
 import { ErrorBanner, SkeletonTable } from '../../components/Feedback.jsx';
 
 export default function BerandaPage() {
   const { user } = useAuth();
-  const [anggota, setAnggota] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [anggota, setAnggota] = useState(() => dataTerakhir('anggota.list')?.items || []);
+  const [loading, setLoading] = useState(() => !dataTerakhir('anggota.list'));
   const [error, setError] = useState('');
 
   const loadSummary = useCallback(async () => {
-    setLoading(true);
+    setLoading(!dataTerakhir('anggota.list'));
     setError('');
     try {
       const data = await apiRequest('anggota.list');

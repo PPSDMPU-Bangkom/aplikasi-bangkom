@@ -14,7 +14,7 @@ var BASE_COLUMNS = [
   'deleted'
 ];
 
-// Kolom baru Fase 1 ditambahkan di AKHIR skema agar data Fase 0 tidak bergeser.
+// Kolom baru tiap fase ditambahkan di AKHIR skema agar data lama tidak bergeser.
 var DB_SCHEMAS = {
   Users: BASE_COLUMNS.concat([
     'nama', 'email', 'role', 'aktif', 'foto_url', 'pref_email'
@@ -40,7 +40,8 @@ var DB_SCHEMAS = {
     'surat_id', 'isi'
   ]),
   Absensi: BASE_COLUMNS.concat([
-    'user_id', 'tanggal', 'status', 'jenis_cuti', 'keterangan', 'bukti_file_id'
+    'user_id', 'tanggal', 'status', 'jenis_cuti', 'keterangan', 'bukti_file_id',
+    'bukti_nama', 'bukti_mime', 'bukti_ukuran'
   ]),
   SaldoCuti: BASE_COLUMNS.concat([
     'user_id', 'tahun', 'saldo_awal', 'sisa_tahun_lalu'
@@ -78,7 +79,8 @@ var DB_SCHEMAS = {
 
 var CACHEABLE_SHEETS = {
   Users: 60,
-  Pengaturan: 120
+  Pengaturan: 120,
+  HariLibur: 120
 };
 
 /**
@@ -167,6 +169,8 @@ function setProp(key, value) {
   PropertiesService.getScriptProperties().setProperty(key, String(value));
 }
 
+var spreadsheetMemo = null;
+
 function getSpreadsheet() {
   var id = getProp('SPREADSHEET_ID');
   if (!id) {
@@ -175,7 +179,11 @@ function getSpreadsheet() {
       'Database belum siap. Jalankan fungsi setup() di Apps Script terlebih dahulu.'
     );
   }
-  return SpreadsheetApp.openById(id);
+  // Satu request membaca banyak sheet; membuka ulang tiap kali hanya membuang waktu.
+  if (!spreadsheetMemo || spreadsheetMemo.id !== id) {
+    spreadsheetMemo = { id: id, ss: SpreadsheetApp.openById(id) };
+  }
+  return spreadsheetMemo.ss;
 }
 
 function getSheetOrThrow(sheetName) {
@@ -227,6 +235,19 @@ function getSettingValue(kunci, defaultValue) {
     }
   }
   return defaultValue;
+}
+
+/**
+ * Menyimpan atau memperbarui satu kunci pengaturan di sheet Pengaturan.
+ */
+function setSettingValue(kunci, nilai, actorId) {
+  var rows = dbList('Pengaturan');
+  for (var i = 0; i < rows.length; i++) {
+    if (rows[i].kunci === kunci) {
+      return dbUpdate('Pengaturan', rows[i].id, { nilai: String(nilai) }, actorId);
+    }
+  }
+  return dbInsert('Pengaturan', { kunci: kunci, nilai: String(nilai) }, actorId);
 }
 
 /**
@@ -310,40 +331,56 @@ function dbFindById(sheetName, id, options) {
  * Menambahkan satu baris baru ke sheet dengan format teks biasa.
  */
 function dbInsert(sheetName, data, actorId) {
+  return dbInsertMany(sheetName, [data], actorId)[0];
+}
+
+/**
+ * Menambahkan banyak baris dengan satu kali tulis (jauh lebih cepat daripada satu-satu).
+ */
+function dbInsertMany(sheetName, dataList, actorId) {
   var cols = DB_SCHEMAS[sheetName];
   if (!cols) {
     throw createAppError('SERVER', 'Skema sheet tidak dikenal: ' + sheetName);
+  }
+  if (!dataList.length) {
+    return [];
   }
 
   var sheet = getSheetOrThrow(sheetName);
   ensureSheetColumnCapacity(sheet, cols.length);
 
   var now = nowWibIso();
-  var record = {
-    id: data.id || Utilities.getUuid(),
-    created_at: now,
-    created_by: actorId || 'system',
-    updated_at: now,
-    updated_by: actorId || 'system',
-    deleted: 'false'
-  };
-
-  for (var c = BASE_COLUMNS.length; c < cols.length; c++) {
-    var key = cols[c];
-    record[key] = data[key] !== undefined && data[key] !== null ? String(data[key]) : '';
-  }
-
-  var rowValues = cols.map(function (col) {
-    return sanitizeCellValue(record[col]);
+  var records = dataList.map(function (data) {
+    var record = {
+      id: data.id || Utilities.getUuid(),
+      created_at: now,
+      created_by: actorId || 'system',
+      updated_at: now,
+      updated_by: actorId || 'system',
+      deleted: 'false'
+    };
+    for (var c = BASE_COLUMNS.length; c < cols.length; c++) {
+      var key = cols[c];
+      record[key] = data[key] !== undefined && data[key] !== null ? String(data[key]) : '';
+    }
+    return record;
   });
 
   var nextRow = sheet.getLastRow() + 1;
-  var range = sheet.getRange(nextRow, 1, 1, cols.length);
+  var kurang = nextRow + records.length - 1 - sheet.getMaxRows();
+  if (kurang > 0) {
+    sheet.insertRowsAfter(sheet.getMaxRows(), kurang);
+  }
+  var range = sheet.getRange(nextRow, 1, records.length, cols.length);
   range.setNumberFormat('@');
-  range.setValues([rowValues]);
+  range.setValues(records.map(function (record) {
+    return cols.map(function (col) {
+      return sanitizeCellValue(record[col]);
+    });
+  }));
 
   invalidateSheetCache(sheetName);
-  return record;
+  return records;
 }
 
 /**

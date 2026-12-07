@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { FileText, Paperclip, Plus, Search } from 'lucide-react';
-import { apiRequest } from '../../api/client.js';
+import { apiRequest, dataTerakhir } from '../../api/client.js';
 import {
   EmptyState,
   ErrorBanner,
@@ -25,10 +25,12 @@ export default function SuratPage() {
   const paramJenis = searchParams.get('jenis');
   const activeJenis = VALID_TAB_KEYS.includes(paramJenis) ? paramJenis : 'masuk';
 
-  const [allItems, setAllItems] = useState([]);
-  const [anggota, setAnggota] = useState([]);
-  const [maxUploadMb, setMaxUploadMb] = useState(20);
-  const [loading, setLoading] = useState(true);
+  const [allItems, setAllItems] = useState(() => dataTerakhir('surat.list')?.items || []);
+  const [anggota, setAnggota] = useState(() =>
+    (dataTerakhir('anggota.list')?.items || []).filter((u) => u.aktif)
+  );
+  const [maxUploadMb, setMaxUploadMb] = useState(() => dataTerakhir('surat.list')?.max_upload_mb || 20);
+  const [loading, setLoading] = useState(() => !dataTerakhir('surat.list'));
   const [error, setError] = useState('');
   // Bisa berisi peringatan titipan dari halaman detail setelah menghapus dokumen.
   const location = useLocation();
@@ -50,7 +52,7 @@ export default function SuratPage() {
   const [saveError, setSaveError] = useState('');
 
   const loadData = useCallback(async () => {
-    setLoading(true);
+    setLoading(!dataTerakhir('surat.list'));
     setError('');
     try {
       const [suratRes, anggotaRes] = await Promise.all([
@@ -242,7 +244,7 @@ export default function SuratPage() {
         });
       }
 
-      await loadData();
+      loadData();
     } catch (err) {
       setSaveError(err.message || 'Gagal menyimpan dokumen.');
     } finally {

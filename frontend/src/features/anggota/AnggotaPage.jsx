@@ -9,7 +9,7 @@ import {
   Users,
   X
 } from 'lucide-react';
-import { apiRequest } from '../../api/client.js';
+import { apiRequest, dataTerakhir } from '../../api/client.js';
 import { useAuth } from '../../auth/AuthContext.jsx';
 import {
   ConfirmDialog,
@@ -163,8 +163,8 @@ function AnggotaFormModal({ open, initialData, loading, serverError, onSubmit, o
 
 export default function AnggotaPage() {
   const { user } = useAuth();
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [items, setItems] = useState(() => dataTerakhir('anggota.list')?.items || []);
+  const [loading, setLoading] = useState(() => !dataTerakhir('anggota.list'));
   const [error, setError] = useState('');
   const [notice, setNotice] = useState(null);
   const [search, setSearch] = useState('');
@@ -182,7 +182,7 @@ export default function AnggotaPage() {
   const [confirmLoading, setConfirmLoading] = useState(false);
 
   const loadAnggota = useCallback(async () => {
-    setLoading(true);
+    setLoading(!dataTerakhir('anggota.list'));
     setError('');
     try {
       const data = await apiRequest('anggota.list');
@@ -227,12 +227,16 @@ export default function AnggotaPage() {
     setSaveError('');
     try {
       if (formData.id) {
-        await apiRequest('anggota.update', {
+        const res = await apiRequest('anggota.update', {
           id: formData.id,
           nama: formData.nama,
           role: formData.role
         });
-        setNotice({ type: 'success', message: `Data ${formData.nama} berhasil diperbarui.` });
+        if (res.warning) {
+          setNotice({ type: 'warning', message: res.warning });
+        } else {
+          setNotice({ type: 'success', message: `Data ${formData.nama} berhasil diperbarui.` });
+        }
       } else {
         const res = await apiRequest('anggota.create', {
           nama: formData.nama,
@@ -249,7 +253,7 @@ export default function AnggotaPage() {
         }
       }
       setFormOpen(false);
-      await loadAnggota();
+      loadAnggota();
     } catch (err) {
       setSaveError(err.message || 'Gagal menyimpan data anggota.');
     } finally {
@@ -282,8 +286,8 @@ export default function AnggotaPage() {
           setNotice({ type: 'success', message: `Akun ${target.nama} berhasil dihapus.` });
         }
       }
-      setConfirmState({ open: false, type: null, target: null });
       await loadAnggota();
+      setConfirmState({ open: false, type: null, target: null });
     } catch (err) {
       setError(err.message || 'Gagal memproses tindakan.');
       setConfirmState({ open: false, type: null, target: null });
@@ -472,10 +476,10 @@ export default function AnggotaPage() {
         }
         message={
           confirmState.type === 'delete'
-            ? `Akun ${confirmState.target?.nama} (${confirmState.target?.email}) akan dihapus dari daftar aktif dan akses folder file Drive akan dicabut.`
+            ? `Akun ${confirmState.target?.nama} (${confirmState.target?.email}) akan dihapus dari daftar aktif dan akses file Drive akan dicabut.`
             : confirmState.target?.aktif
-              ? `${confirmState.target?.nama} tidak akan bisa masuk aplikasi dan akses folder file Drive akan dicabut.`
-              : `${confirmState.target?.nama} akan bisa masuk kembali dan menerima akses Viewer folder file Drive.`
+              ? `${confirmState.target?.nama} tidak akan bisa masuk aplikasi dan akses file Drive akan dicabut.`
+              : `${confirmState.target?.nama} akan bisa masuk kembali dan menerima akses Viewer file Drive.`
         }
         confirmLabel={
           confirmState.type === 'delete'

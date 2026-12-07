@@ -1,14 +1,17 @@
 /**
  * Pengelolaan folder dan file Google Drive untuk Aplikasi Bangkom.
  * Aturan keamanan:
- * - Folder utama "Aplikasi Bangkom", file "Database Bangkom", dan folder "Arsip"
- *   TIDAK pernah di-share.
- * - Hanya subfolder di SHARED_SUBFOLDERS yang di-share ke anggota aktif sebagai Viewer.
+ * - Folder utama "Aplikasi Bangkom", file "Database Bangkom", folder "Arsip",
+ *   dan folder "Absensi - Bukti" TIDAK pernah dibagikan ke semua anggota.
+ * - Hanya subfolder di SHARED_SUBFOLDERS yang dibagikan ke anggota aktif sebagai Viewer.
+ * - File di dalam "Absensi - Bukti" diberi akses Viewer per file khusus untuk
+ *   pemilik data dan admin aktif.
  * - Jangan pernah menyentuh file/folder lain di luar "Aplikasi Bangkom".
  */
 
 var ROOT_FOLDER_NAME = 'Aplikasi Bangkom';
 var ARCHIVE_FOLDER_NAME = 'Arsip';
+var ABSENSI_BUKTI_FOLDER_NAME = 'Absensi - Bukti';
 
 var SHARED_SUBFOLDERS = [
   'Surat Masuk',
@@ -17,7 +20,6 @@ var SHARED_SUBFOLDERS = [
   'Nota Dinas',
   'Surat Tugas',
   'Tindak Lanjut',
-  'Absensi - Bukti',
   'Agenda & Notulen',
   'Bank Dokumen & Template',
   'Pustaka Regulasi'
@@ -96,8 +98,70 @@ function assertFolderPrivate(folder) {
 }
 
 /**
- * Memastikan folder utama, seluruh subfolder file, dan folder Arsip tersedia.
- * Aman dijalankan berulang kali.
+ * Mencabut semua akses Viewer/Editor non-pemilik dan mengubah akses berbagi ke PRIVATE
+ * pada satu folder atau file Drive.
+ */
+function revokeDriveItemAccess(item) {
+  var ownerEmail = '';
+  try {
+    var owner = item.getOwner();
+    if (owner) {
+      ownerEmail = normalizeEmail(owner.getEmail());
+    }
+  } catch (e) {
+    // Abaikan jika pemilik tidak terbaca.
+  }
+
+  var removed = [];
+  var viewers = item.getViewers ? item.getViewers() : [];
+  for (var i = 0; i < viewers.length; i++) {
+    var vEmail = normalizeEmail(viewers[i].getEmail());
+    if (vEmail && vEmail !== ownerEmail) {
+      item.removeViewer(vEmail);
+      removed.push(vEmail);
+    }
+  }
+
+  var editors = item.getEditors ? item.getEditors() : [];
+  for (var j = 0; j < editors.length; j++) {
+    var eEmail = normalizeEmail(editors[j].getEmail());
+    if (eEmail && eEmail !== ownerEmail) {
+      item.removeEditor(eEmail);
+      if (removed.indexOf(eEmail) === -1) {
+        removed.push(eEmail);
+      }
+    }
+  }
+
+  if (item.getSharingAccess && item.setSharing && item.getSharingAccess() !== DriveApp.Access.PRIVATE) {
+    item.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);
+  }
+
+  return removed;
+}
+
+/**
+ * Mencabut akses berbagi yang sudah terlanjur diberikan hanya pada folder "Absensi - Bukti".
+ * Dipanggil oleh setup() saat peningkatan ke Fase 2.
+ */
+function revokeAbsensiBuktiFolderAccess() {
+  var root = getOrCreateRootFolder();
+  var folder = getOrCreateChildFolder(root, ABSENSI_BUKTI_FOLDER_NAME);
+  try {
+    var removed = revokeDriveItemAccess(folder);
+    return { ok: true, removed: removed, warning: '' };
+  } catch (e) {
+    return {
+      ok: false,
+      removed: [],
+      warning: 'Gagal mencabut akses folder Absensi - Bukti: ' + e.message
+    };
+  }
+}
+
+/**
+ * Memastikan folder utama, seluruh subfolder file, folder Absensi - Bukti (privat),
+ * dan folder Arsip (privat) tersedia. Aman dijalankan berulang kali.
  */
 function ensureDriveStructure() {
   var root = getOrCreateRootFolder();
@@ -109,8 +173,9 @@ function ensureDriveStructure() {
     createdSubfolders.push(folder.getName());
   }
 
-  // Folder Arsip berada di dalam root dan tidak di-share.
+  // Folder Arsip dan Absensi - Bukti berada di dalam root dan tidak dibagikan ke semua anggota.
   getOrCreateChildFolder(root, ARCHIVE_FOLDER_NAME);
+  getOrCreateChildFolder(root, ABSENSI_BUKTI_FOLDER_NAME);
 
   return {
     rootFolderId: root.getId(),
@@ -151,6 +216,104 @@ function syncMemberFolderAccess(email, shouldHaveAccess) {
       warning: 'Data anggota tersimpan, tetapi sinkronisasi akses Drive perlu diperiksa: ' + e.message
     };
   }
+}
+
+/**
+ * Menambahkan atau mencabut Viewer pada satu file bukti absensi secara aman
+ * (melewati akun pemilik Drive agar tidak menimbulkan error).
+ */
+function updateSingleFileViewer(driveFileId, email, grant) {
+  var target = normalizeEmail(email);
+  if (!driveFileId || !isValidEmail(target)) {
+    return;
+  }
+  var file = DriveApp.getFileById(driveFileId);
+  if (file.isTrashed()) {
+    return;
+  }
+  var ownerEmail = '';
+  try {
+    var owner = file.getOwner();
+    if (owner) {
+      ownerEmail = normalizeEmail(owner.getEmail());
+    }
+  } catch (e) {
+    // Abaikan jika pemilik tidak terbaca.
+  }
+  if (target === ownerEmail) {
+    return;
+  }
+  if (grant) {
+    file.addViewer(target);
+  } else {
+    file.removeViewer(target);
+  }
+}
+
+/**
+ * Menyelaraskan akses Viewer per file bukti absensi saat anggota dinonaktifkan,
+ * diaktifkan, dihapus, atau berubah perannya (admin <-> anggota).
+ * mode: 'revoke_all' | 'revoke_others' | 'grant_own' | 'grant_all'
+ */
+function syncAbsensiBuktiAccessForUser(targetUser, mode) {
+  if (!targetUser || !isValidEmail(targetUser.email)) {
+    return { ok: true, warning: '' };
+  }
+  var email = normalizeEmail(targetUser.email);
+  var rows = dbList('Absensi');
+
+  // Petakan setiap drive_file_id ke daftar user_id pemilik baris absensinya.
+  var ownersByFile = {};
+  for (var i = 0; i < rows.length; i++) {
+    var fid = String(rows[i].bukti_file_id || '').trim();
+    if (!fid) {
+      continue;
+    }
+    if (!ownersByFile[fid]) {
+      ownersByFile[fid] = {};
+    }
+    ownersByFile[fid][rows[i].user_id] = true;
+  }
+
+  var fileIds = Object.keys(ownersByFile);
+  if (fileIds.length === 0) {
+    return { ok: true, warning: '' };
+  }
+
+  var failedCount = 0;
+  for (var j = 0; j < fileIds.length; j++) {
+    var fileId = fileIds[j];
+    var isOwner = Boolean(ownersByFile[fileId][targetUser.id]);
+    var action = null;
+
+    if (mode === 'revoke_all') {
+      action = 'revoke';
+    } else if (mode === 'revoke_others' && !isOwner) {
+      action = 'revoke';
+    } else if (mode === 'grant_own' && isOwner) {
+      action = 'grant';
+    } else if (mode === 'grant_all') {
+      action = 'grant';
+    }
+
+    if (!action) {
+      continue;
+    }
+
+    try {
+      updateSingleFileViewer(fileId, email, action === 'grant');
+    } catch (e) {
+      failedCount++;
+    }
+  }
+
+  if (failedCount > 0) {
+    return {
+      ok: false,
+      warning: 'Sebagian akses file bukti absensi (' + failedCount + ' file) gagal disinkronkan di Drive.'
+    };
+  }
+  return { ok: true, warning: '' };
 }
 
 /**
@@ -352,9 +515,79 @@ function uploadTindakLanjutFileToDrive(surat, namaFile, base64Input) {
 }
 
 /**
- * Memindahkan file Drive ke folder Arsip (private, tidak di-share) saat soft delete.
+ * Mengunggah satu file bukti absensi ke Absensi - Bukti/<tahun>/<nama anggota>/
+ * lalu memberikan akses Viewer per file hanya kepada pemilik data dan admin aktif.
  */
-function moveFileToArchive(driveFileId) {
+function uploadAbsensiBuktiToDrive(ownerUser, tahun, namaFile, base64Input, activeAdminEmails) {
+  var parsed = validateAndDecodeUpload(namaFile, base64Input);
+  var root = getOrCreateRootFolder();
+  var buktiRoot = getOrCreateChildFolder(root, ABSENSI_BUKTI_FOLDER_NAME);
+  var tahunFolder = getOrCreateChildFolder(buktiRoot, String(tahun || todayWibYmd().slice(0, 4)));
+  var memberFolder = getOrCreateChildFolder(
+    tahunFolder,
+    sanitizeDriveName(ownerUser && ownerUser.nama, 'anggota')
+  );
+
+  var blob = Utilities.newBlob(parsed.bytes, parsed.mime, parsed.nama);
+  var createdFile = memberFolder.createFile(blob);
+
+  var recipients = [];
+  var seen = {};
+  function pushEmail(em) {
+    var norm = normalizeEmail(em);
+    if (isValidEmail(norm) && !seen[norm]) {
+      seen[norm] = true;
+      recipients.push(norm);
+    }
+  }
+
+  if (ownerUser && ownerUser.aktif === 'true') {
+    pushEmail(ownerUser.email);
+  }
+  var admins = Array.isArray(activeAdminEmails) ? activeAdminEmails : [];
+  for (var i = 0; i < admins.length; i++) {
+    pushEmail(admins[i]);
+  }
+
+  var ownerDriveEmail = '';
+  try {
+    var fileOwner = createdFile.getOwner();
+    if (fileOwner) {
+      ownerDriveEmail = normalizeEmail(fileOwner.getEmail());
+    }
+  } catch (e) {
+    // Abaikan jika pemilik tidak terbaca.
+  }
+
+  var failed = [];
+  for (var j = 0; j < recipients.length; j++) {
+    if (recipients[j] === ownerDriveEmail) {
+      continue;
+    }
+    try {
+      createdFile.addViewer(recipients[j]);
+    } catch (e) {
+      failed.push(recipients[j]);
+    }
+  }
+
+  return {
+    drive_file_id: createdFile.getId(),
+    nama: parsed.nama,
+    mime: parsed.mime,
+    ukuran: parsed.ukuran,
+    warning: failed.length
+      ? 'File bukti tersimpan, tetapi gagal memberi akses Viewer ke: ' + failed.join(', ')
+      : ''
+  };
+}
+
+/**
+ * Memindahkan file Drive ke folder Arsip (private, tidak di-share) saat soft delete.
+ * Jika revokeViewers bernilai true (mis. bukti absensi yang memakai izin per file),
+ * semua Viewer/Editor non-pemilik ikut dicabut.
+ */
+function moveFileToArchive(driveFileId, revokeViewers) {
   if (!driveFileId) {
     return { ok: true, warning: '' };
   }
@@ -363,6 +596,9 @@ function moveFileToArchive(driveFileId) {
     var archiveFolder = getOrCreateChildFolder(root, ARCHIVE_FOLDER_NAME);
     var file = DriveApp.getFileById(driveFileId);
     if (!file.isTrashed()) {
+      if (revokeViewers) {
+        revokeDriveItemAccess(file);
+      }
       file.moveTo(archiveFolder);
     }
     return { ok: true, warning: '' };

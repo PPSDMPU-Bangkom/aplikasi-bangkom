@@ -7,7 +7,6 @@ import {
   ExternalLink,
   Eye,
   FileText,
-  MessageSquare,
   Pencil,
   Plus,
   RotateCcw,
@@ -501,7 +500,6 @@ function SuratDetailPage() {
   const [tlError, setTlError] = useState('');
 
   const [komentarText, setKomentarText] = useState('');
-  const [komentarSaving, setKomentarSaving] = useState(false);
 
   const [confirmState, setConfirmState] = useState({
     open: false,
@@ -510,20 +508,29 @@ function SuratDetailPage() {
   });
   const [confirmLoading, setConfirmLoading] = useState(false);
 
+  // Nomor muat ulang: jawaban lama tidak boleh menimpa perubahan yang lebih baru.
+  const urutan = useRef(0);
+
   const loadDetail = useCallback(async () => {
+    const nomor = ++urutan.current;
     setLoading(true);
     setError('');
     try {
-      const [detailRes, anggotaRes, allSuratRes] = await Promise.all([
+      // Daftar surat hanya untuk pilihan balasan, jadi halaman tidak menunggunya.
+      apiRequest('surat.list')
+        .then((res) => {
+          const list = res.items || [];
+          setSuratMasukOptions(list.filter((s) => s.jenis === 'masuk' && s.id !== id));
+          setSuratKeluarOptions(list.filter((s) => s.jenis === 'keluar' && s.id !== id));
+        })
+        .catch((err) => setError(err.message || 'Gagal memuat pilihan surat balasan.'));
+      const [detailRes, anggotaRes] = await Promise.all([
         apiRequest('surat.detail', { id }),
-        apiRequest('anggota.list'),
-        apiRequest('surat.list')
+        apiRequest('anggota.list')
       ]);
+      if (nomor !== urutan.current) return;
       setDetail(detailRes);
       setAnggota((anggotaRes.items || []).filter((u) => u.aktif));
-      const list = allSuratRes.items || [];
-      setSuratMasukOptions(list.filter((s) => s.jenis === 'masuk' && s.id !== id));
-      setSuratKeluarOptions(list.filter((s) => s.jenis === 'keluar' && s.id !== id));
     } catch (err) {
       setError(err.message || 'Gagal memuat detail dokumen.');
     } finally {
@@ -566,6 +573,18 @@ function SuratDetailPage() {
     dispById[d.id] = d;
   }
 
+  // Ubah tampilan lebih dulu tanpa menunggu server.
+  function ubahDetail(ubah) {
+    urutan.current += 1;
+    setDetail((lama) => ubah(lama));
+  }
+
+  // Server menolak: kembalikan data asli, baru tampilkan alasannya.
+  async function batalkanPerubahan(pesan) {
+    await loadDetail();
+    setError(pesan);
+  }
+
   async function handleEditSubmit(formData) {
     setEditSaving(true);
     setEditError('');
@@ -577,7 +596,7 @@ function SuratDetailPage() {
         type: res.warning ? 'warning' : 'success',
         message: res.warning || 'Perubahan data dokumen berhasil disimpan.'
       });
-      await loadDetail();
+      loadDetail();
     } catch (err) {
       setEditError(err.message || 'Gagal memperbarui dokumen.');
     } finally {
@@ -590,6 +609,10 @@ function SuratDetailPage() {
     setError('');
     try {
       const next = !surat.terlaksana;
+      ubahDetail((lama) => ({
+        ...lama,
+        surat: { ...lama.surat, terlaksana: next, status: next ? 'terlaksana' : 'belum' }
+      }));
       await apiRequest('surat.toggleTerlaksana', { id: surat.id, terlaksana: next });
       setNotice({
         type: 'success',
@@ -597,9 +620,9 @@ function SuratDetailPage() {
           ? 'Dokumen ditandai Terlaksana.'
           : 'Tanda Terlaksana dibatalkan.'
       });
-      await loadDetail();
+      loadDetail();
     } catch (err) {
-      setError(err.message || 'Gagal mengubah status terlaksana.');
+      await batalkanPerubahan(err.message || 'Gagal mengubah status terlaksana.');
     } finally {
       setTogglingTerlaksana(false);
     }
@@ -649,7 +672,7 @@ function SuratDetailPage() {
         message: `${picked.length} file berhasil diunggah.`
       });
     }
-    await loadDetail();
+    loadDetail();
   }
 
   async function handleDisposisiSubmit(formData) {
@@ -675,7 +698,7 @@ function SuratDetailPage() {
         setNotice({ type: 'success', message: 'Disposisi berhasil ditambahkan.' });
       }
       setDispModalOpen(false);
-      await loadDetail();
+      loadDetail();
     } catch (err) {
       setDispError(err.message || 'Gagal menyimpan disposisi.');
     } finally {
@@ -686,13 +709,19 @@ function SuratDetailPage() {
   async function handleDisposisiStatusChange(dispId, nextStatus) {
     setBusyDispId(dispId);
     setError('');
+    ubahDetail((lama) => ({
+      ...lama,
+      disposisi: lama.disposisi.map((x) =>
+        x.id === dispId ? { ...x, status: nextStatus, status_by_nama: '' } : x
+      )
+    }));
     try {
       await apiRequest('disposisi.updateStatus', { id: dispId, status: nextStatus });
       const label = getDisposisiStatusInfo(nextStatus).label;
       setNotice({ type: 'success', message: `Status disposisi diubah menjadi ${label}.` });
-      await loadDetail();
+      loadDetail();
     } catch (err) {
-      setError(err.message || 'Gagal memperbarui status disposisi.');
+      await batalkanPerubahan(err.message || 'Gagal memperbarui status disposisi.');
     } finally {
       setBusyDispId('');
     }
@@ -738,7 +767,7 @@ function SuratDetailPage() {
       } else {
         setNotice({ type: 'success', message: 'Laporan tindak lanjut berhasil disimpan.' });
       }
-      await loadDetail();
+      loadDetail();
     } catch (err) {
       setTlError(err.message || 'Gagal menyimpan laporan tindak lanjut.');
     } finally {
@@ -749,22 +778,27 @@ function SuratDetailPage() {
 
   async function handleKomentarSubmit(e) {
     e.preventDefault();
-    if (!komentarText.trim()) {
+    const isi = komentarText.trim();
+    if (!isi) {
       return;
     }
-    setKomentarSaving(true);
     setError('');
+    setKomentarText('');
+    const sementara = {
+      id: `sementara-${Date.now()}`,
+      sementara: true,
+      isi,
+      created_at: new Date().toISOString(),
+      created_by: user?.id,
+      created_by_nama: user?.nama
+    };
+    ubahDetail((lama) => ({ ...lama, komentar: [...lama.komentar, sementara] }));
     try {
-      await apiRequest('komentar.create', {
-        surat_id: surat.id,
-        isi: komentarText.trim()
-      });
-      setKomentarText('');
-      await loadDetail();
+      await apiRequest('komentar.create', { surat_id: surat.id, isi });
+      loadDetail();
     } catch (err) {
-      setError(err.message || 'Gagal mengirim komentar.');
-    } finally {
-      setKomentarSaving(false);
+      setKomentarText((ketikan) => ketikan || isi);
+      await batalkanPerubahan(err.message || 'Gagal mengirim komentar.');
     }
   }
 
@@ -773,8 +807,19 @@ function SuratDetailPage() {
     if (!type) {
       return;
     }
-    setConfirmLoading(true);
     setError('');
+    const daftar = {
+      file: 'files',
+      disposisi: 'disposisi',
+      tindaklanjut: 'tindak_lanjut',
+      komentar: 'komentar'
+    }[type];
+    if (daftar && target) {
+      setConfirmState({ open: false, type: null, target: null });
+      ubahDetail((lama) => ({ ...lama, [daftar]: lama[daftar].filter((x) => x.id !== target.id) }));
+    } else {
+      setConfirmLoading(true);
+    }
     try {
       if (type === 'surat') {
         const res = await apiRequest('surat.delete', { id: surat.id });
@@ -801,14 +846,58 @@ function SuratDetailPage() {
           message: `Disposisi untuk ${target.penerima_nama} berhasil dihapus.`
         });
       }
-      setConfirmState({ open: false, type: null, target: null });
-      await loadDetail();
+      if (type === 'tindaklanjut' && target) {
+        const res = await apiRequest('tindaklanjut.delete', { id: target.id });
+        setNotice({
+          type: res.warning ? 'warning' : 'success',
+          message: res.warning || 'Laporan tindak lanjut berhasil dihapus.'
+        });
+      }
+      if (type === 'komentar' && target) {
+        await apiRequest('komentar.delete', { id: target.id });
+        setNotice({
+          type: 'success',
+          message: 'Komentar berhasil dihapus.'
+        });
+      }
+      loadDetail();
     } catch (err) {
-      setError(err.message || 'Gagal menghapus data.');
       setConfirmState({ open: false, type: null, target: null });
+      await batalkanPerubahan(err.message || 'Gagal menghapus data.');
     } finally {
       setConfirmLoading(false);
     }
+  }
+
+  function getConfirmTitle() {
+    if (confirmState.type === 'surat') return 'Hapus Dokumen?';
+    if (confirmState.type === 'file') return 'Hapus File Lampiran?';
+    if (confirmState.type === 'disposisi') return 'Hapus Disposisi?';
+    if (confirmState.type === 'tindaklanjut') return 'Hapus Laporan Tindak Lanjut?';
+    if (confirmState.type === 'komentar') return 'Hapus Komentar?';
+    return 'Konfirmasi Hapus';
+  }
+
+  function getConfirmMessage() {
+    if (confirmState.type === 'surat') {
+      return `Dokumen "${surat.nomor_surat} — ${surat.perihal}" akan dihapus dari daftar aktif dan seluruh file lampirannya dipindahkan ke folder Arsip.`;
+    }
+    if (confirmState.type === 'file') {
+      return `File "${confirmState.target?.nama}" akan dihapus dari dokumen ini dan dipindahkan ke folder Arsip.`;
+    }
+    if (confirmState.type === 'disposisi') {
+      return `Disposisi untuk ${confirmState.target?.penerima_nama} akan dihapus.`;
+    }
+    if (confirmState.type === 'tindaklanjut') {
+      const fileCount = confirmState.target?.files?.length || 0;
+      return fileCount > 0
+        ? `Laporan tindak lanjut dari ${confirmState.target?.created_by_nama} akan dihapus dan ${fileCount} file lampirannya dipindahkan ke folder Arsip.`
+        : `Laporan tindak lanjut dari ${confirmState.target?.created_by_nama} akan dihapus.`;
+    }
+    if (confirmState.type === 'komentar') {
+      return `Komentar dari ${confirmState.target?.created_by_nama} akan dihapus.`;
+    }
+    return '';
   }
 
   return (
@@ -1182,7 +1271,7 @@ function SuratDetailPage() {
                         {d.status === 'selesai' && d.selesai_at && (
                           <> &middot; Selesai pada {formatTanggalJam(d.selesai_at)}</>
                         )}
-                        {d.status !== 'selesai' && d.status_by_nama && d.status_at && (
+                        {d.status === 'proses' && d.status_by_nama && d.status_at && (
                           <> &middot; Status diubah {d.status_by_nama} ({formatTanggalJam(d.status_at)})</>
                         )}
                       </div>
@@ -1286,6 +1375,7 @@ function SuratDetailPage() {
               <div className="stack-list">
                 {tindakLanjut.map((tl) => {
                   const relatedDisp = tl.disposisi_id ? dispById[tl.disposisi_id] : null;
+                  const canDeleteTl = user?.role === 'admin' || tl.created_by === user?.id;
                   return (
                     <div key={tl.id} className="stack-row">
                       <div className="stack-row-head">
@@ -1297,9 +1387,25 @@ function SuratDetailPage() {
                             </span>
                           )}
                         </div>
-                        <span className="form-hint cell-nowrap">
-                          {formatTanggalJam(tl.created_at)}
-                        </span>
+                        <div className="file-actions">
+                          <span className="form-hint cell-nowrap">
+                            {formatTanggalJam(tl.created_at)}
+                          </span>
+                          {canDeleteTl && (
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-sm btn-hapus"
+                              onClick={() =>
+                                setConfirmState({ open: true, type: 'tindaklanjut', target: tl })
+                              }
+                              aria-label="Hapus laporan tindak lanjut"
+                              title="Hapus laporan"
+                            >
+                              <Trash2 size={13} aria-hidden="true" />
+                              Hapus
+                            </button>
+                          )}
+                        </div>
                       </div>
 
                       {tl.isi && (
@@ -1383,17 +1489,35 @@ function SuratDetailPage() {
               </div>
             ) : (
               <div className="stack-list">
-                {komentar.map((k) => (
-                  <div key={k.id} className="stack-row">
-                    <div className="stack-row-head">
-                      <strong>{k.created_by_nama}</strong>
-                      <span className="form-hint cell-nowrap">
-                        {formatTanggalJam(k.created_at)}
-                      </span>
+                {komentar.map((k) => {
+                  const canDeleteKom = user?.role === 'admin' || k.created_by === user?.id;
+                  return (
+                    <div key={k.id} className="stack-row">
+                      <div className="stack-row-head">
+                        <strong>{k.created_by_nama}</strong>
+                        <div className="file-actions">
+                          <span className="form-hint cell-nowrap">
+                            {k.sementara ? 'Mengirim...' : formatTanggalJam(k.created_at)}
+                          </span>
+                          {canDeleteKom && !k.sementara && (
+                            <button
+                              type="button"
+                              className="btn btn-ghost btn-sm btn-hapus"
+                              onClick={() =>
+                                setConfirmState({ open: true, type: 'komentar', target: k })
+                              }
+                              aria-label="Hapus komentar"
+                              title="Hapus komentar"
+                            >
+                              <Trash2 size={13} aria-hidden="true" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                      <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{k.isi}</p>
                     </div>
-                    <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{k.isi}</p>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
 
@@ -1407,16 +1531,15 @@ function SuratDetailPage() {
                 value={komentarText}
                 onChange={(e) => setKomentarText(e.target.value)}
                 placeholder="Tulis catatan atau koordinasi tim..."
-                disabled={komentarSaving}
               />
               <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                 <button
                   type="submit"
                   className="btn btn-primary btn-sm"
-                  disabled={komentarSaving || !komentarText.trim()}
+                  disabled={!komentarText.trim()}
                 >
                   <Send size={13} aria-hidden="true" />
-                  {komentarSaving ? 'Mengirim...' : 'Kirim Komentar'}
+                  Kirim Komentar
                 </button>
               </div>
             </form>
@@ -1491,20 +1614,8 @@ function SuratDetailPage() {
 
       <ConfirmDialog
         open={confirmState.open}
-        title={
-          confirmState.type === 'surat'
-            ? 'Hapus Dokumen?'
-            : confirmState.type === 'file'
-              ? 'Hapus File Lampiran?'
-              : 'Hapus Disposisi?'
-        }
-        message={
-          confirmState.type === 'surat'
-            ? `Dokumen "${surat.nomor_surat} — ${surat.perihal}" akan dihapus dari daftar aktif dan seluruh file lampirannya dipindahkan ke folder Arsip.`
-            : confirmState.type === 'file'
-              ? `File "${confirmState.target?.nama}" akan dihapus dari dokumen ini dan dipindahkan ke folder Arsip.`
-              : `Disposisi untuk ${confirmState.target?.penerima_nama} akan dihapus.`
-        }
+        title={getConfirmTitle()}
+        message={getConfirmMessage()}
         confirmLabel="Ya, Hapus"
         confirmVariant="danger"
         loading={confirmLoading}

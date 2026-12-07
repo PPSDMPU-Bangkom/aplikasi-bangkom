@@ -496,6 +496,7 @@ h3 {
   width: calc(100% - 32px);
   max-width: 460px;
   padding: 0;
+  overflow-wrap: anywhere; /* nama file panjang tanpa spasi tidak boleh meluber */
   background: var(--bg-surface);
   color: var(--text-primary);
   border: 0;
@@ -1211,4 +1212,579 @@ textarea {
 .file-btn:has(:focus-visible) {
   outline: 2px solid var(--navy-700);
   outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Fase 2: Absensi & Rencana Kehadiran
+   ========================================================================== */
+
+.abs-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-6);
+}
+
+.month-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex-shrink: 0;
+}
+
+.month-input {
+  width: 160px;
+  padding: 5px var(--sp-2);
+  font-size: 13px;
+}
+
+/* Badge warna status kehadiran (selalu disertai teks) */
+.badge-wfo {
+  background: var(--status-wfo-bg);
+  color: var(--status-wfo-text);
+}
+
+.badge-wfh {
+  background: var(--status-wfh-bg);
+  color: var(--status-wfh-text);
+}
+
+.badge-cuti {
+  background: var(--status-cuti-bg);
+  color: var(--status-cuti-text);
+}
+
+.badge-sakit {
+  background: var(--status-sakit-bg);
+  color: var(--status-sakit-text);
+}
+
+.badge-dl {
+  background: var(--status-dl-bg);
+  color: var(--status-dl-text);
+}
+
+.badge-tb {
+  background: var(--status-tb-bg);
+  color: var(--status-tb-text);
+}
+
+.badge-libur {
+  background: #fdeaea;
+  color: #b91c1c;
+}
+
+.text-danger {
+  color: var(--danger);
+}
+
+/* Bar legenda & tombol ganti tampilan */
+.abs-legend-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+}
+
+.abs-legend-items {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.abs-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+.view-toggle {
+  display: inline-flex;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+
+.view-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 6px var(--sp-3);
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.view-toggle-btn.active {
+  background: var(--navy-800);
+  color: #ffffff;
+}
+
+/* Tabel matriks Kalender Tim (tanggal x anggota) */
+.abs-matrix-table th,
+.abs-matrix-table td {
+  padding: var(--sp-2) var(--sp-3);
+}
+
+.abs-col-date {
+  width: 156px;
+  white-space: nowrap;
+}
+
+.abs-date-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.abs-date-num {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.abs-date-red {
+  font-weight: 700;
+  color: var(--danger);
+}
+
+.abs-holiday-note {
+  display: block;
+  font-size: 11px;
+  color: var(--danger);
+  max-width: 148px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.abs-row-weekend {
+  background: #f8fafc;
+}
+
+.abs-row-holiday {
+  background: #fff7f7;
+}
+
+.abs-row-today {
+  background: #f0f6ff;
+}
+
+.abs-matrix-cell {
+  min-width: 112px;
+}
+
+.abs-cell-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
+  padding: 5px var(--sp-2);
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 120ms ease, border-color 120ms ease;
+}
+
+.abs-cell-wfo {
+  background: var(--status-wfo-bg);
+  color: var(--status-wfo-text);
+}
+
+.abs-cell-wfh {
+  background: var(--status-wfh-bg);
+  color: var(--status-wfh-text);
+}
+
+.abs-cell-cuti {
+  background: var(--status-cuti-bg);
+  color: var(--status-cuti-text);
+}
+
+.abs-cell-sakit {
+  background: var(--status-sakit-bg);
+  color: var(--status-sakit-text);
+}
+
+.abs-cell-dl {
+  background: var(--status-dl-bg);
+  color: var(--status-dl-text);
+}
+
+.abs-cell-tb {
+  background: var(--status-tb-bg);
+  color: var(--status-tb-text);
+}
+
+.abs-cell-short {
+  font-weight: 700;
+}
+
+.abs-cell-sub {
+  font-size: 11px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 76px;
+}
+
+.abs-cell-empty-btn {
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px dashed var(--border-strong);
+  font-weight: 500;
+}
+
+.abs-cell-off-btn {
+  background: transparent;
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+.abs-cell-empty {
+  display: block;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.abs-cell-off {
+  display: block;
+  text-align: center;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Tampilan grid kalender bulanan */
+.abs-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-collapse: collapse;
+}
+
+.abs-cal-head {
+  padding: var(--sp-2) var(--sp-3);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-subtle);
+  border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+}
+
+.abs-cal-head:nth-child(7n) {
+  border-right: 0;
+}
+
+.abs-cal-head-weekend {
+  color: var(--danger);
+}
+
+.abs-cal-day {
+  min-height: 118px;
+  padding: var(--sp-2);
+  border-bottom: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.abs-cal-day:nth-child(7n) {
+  border-right: 0;
+}
+
+.abs-cal-pad {
+  background: var(--bg-page);
+}
+
+.abs-cal-weekend {
+  background: #f8fafc;
+}
+
+.abs-cal-holiday {
+  background: #fff7f7;
+}
+
+.abs-cal-today {
+  box-shadow: inset 0 0 0 2px var(--navy-700);
+}
+
+.abs-cal-day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-1);
+}
+
+.abs-cal-quick {
+  padding: 1px 6px;
+  font-size: 11px;
+}
+
+.abs-cal-holiday-label {
+  font-size: 11px;
+  color: var(--danger);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.abs-cal-entries {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.abs-cal-chip {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.abs-cal-chip-code {
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.abs-cal-chip-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.abs-cal-unfilled {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+/* Catatan privasi di modal detail anggota lain */
+.abs-private-note {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-3);
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+/* Ringkasan saldo & form Rencana Saya */
+.abs-saldo-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: var(--sp-3);
+}
+
+.abs-saldo-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--bg-subtle);
+  border-radius: var(--radius-sm);
+}
+
+.abs-weekday-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.abs-weekday-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 4px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.abs-weekday-pill.active {
+  background: var(--navy-100);
+  border-color: var(--navy-700);
+  color: var(--navy-900);
+}
+
+.abs-form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding-top: var(--sp-2);
+  border-top: 1px solid var(--border);
+}
+
+/* Tabel harian Rekap (anggota x tanggal 1..31) */
+.abs-rekap-table th,
+.abs-rekap-table td {
+  padding: 6px 4px;
+  font-size: 11px;
+  text-align: center;
+}
+
+.abs-rekap-name-col {
+  text-align: left !important;
+  padding-inline: var(--sp-3) !important;
+  min-width: 140px;
+  white-space: nowrap;
+}
+
+.abs-rekap-day-col {
+  min-width: 28px;
+}
+
+.abs-rekap-dow {
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.abs-col-weekend {
+  background: #f1f4f8 !important;
+  color: var(--text-muted);
+}
+
+.abs-col-holiday {
+  background: #fdeaea !important;
+  color: var(--danger) !important;
+}
+
+.abs-rekap-cell {
+  font-weight: 700;
+  border-left: 1px solid var(--border);
+}
+
+.abs-rekap-empty {
+  color: var(--text-muted);
+  font-weight: 400;
+}
+
+/* Form aturan cuti di Pengaturan Absensi */
+.abs-rule-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+}
+
+.abs-rule-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 280px));
+  gap: var(--sp-4);
+}
+
+.print-only-header {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .abs-cell-btn:hover {
+    border-color: var(--navy-700);
+  }
+
+  .abs-cell-empty-btn:hover {
+    background: var(--bg-subtle);
+    color: var(--text-primary);
+  }
+
+  .abs-cal-chip:hover {
+    filter: brightness(0.95);
+  }
+
+  .view-toggle-btn:not(.active):hover {
+    background: var(--bg-subtle);
+    color: var(--text-primary);
+  }
+}
+
+/* Cetak / simpan PDF lewat browser untuk tab Rekap */
+@media print {
+  @page {
+    size: landscape;
+    margin: 12mm;
+  }
+
+  body {
+    background: #ffffff;
+    font-size: 11px;
+  }
+
+  .sidebar,
+  .no-print {
+    display: none !important;
+  }
+
+  .content-container {
+    max-width: none;
+    padding: 0;
+    gap: 12px;
+  }
+
+  .panel {
+    border: 1px solid #cbd5e1;
+    overflow: visible;
+    break-inside: avoid;
+  }
+
+  .print-only-header {
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .abs-rekap-table th,
+  .abs-rekap-table td {
+    padding: 3px 2px;
+    font-size: 9px;
+  }
+}
+
+/* Daftar jadwal berada di kolom sempit: padding dirapatkan, nama file panjang dipotong. */
+.abs-jadwal th,
+.abs-jadwal td {
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+.abs-bukti-teks {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Tabel jadwal butuh ruang lebih; di layar sempit dua kolom disusun ke bawah. */
+.detail-grid.abs-rencana-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+}
+
+@media (max-width: 1280px) {
+  .detail-grid.abs-rencana-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

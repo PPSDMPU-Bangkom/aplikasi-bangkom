@@ -266,3 +266,107 @@ Tunggu tab **Actions** di GitHub centang hijau, lalu buka situsnya dan tekan `Ct
 2. Di halaman detail, gulir ke bawah lalu ubah status disposisi: halaman tidak boleh kosong atau loncat ke atas, dan pemberitahuan tetap terlihat.
 3. Pada sebuah laporan tindak lanjut, klik **Tambah File** (dipakai juga kalau unggahan laporan sebelumnya gagal).
 4. Tekan `Tab` sampai tombol **Unggah File** bergaris biru, lalu tekan `Enter`: jendela pilih file harus muncul.
+
+---
+
+# Pembaruan Fase 2 (Absensi)
+
+Tidak ada pustaka npm baru dan tidak ada perubahan pada `config.js` maupun `appsscript.json`.
+
+## Langkah 1: Memasang Kode Baru di Komputer
+
+1. Pastikan tes otomatis berjalan lancar di PowerShell (dari folder utama proyek):
+   ```powershell
+   node --test tests/*.test.js
+   ```
+   Semua tes harus menunjukkan status **pass**.
+2. Pastikan build frontend tidak ada kesalahan:
+   ```powershell
+   cd frontend
+   npm run build
+   cd ..
+   ```
+
+---
+
+## Langkah 2: Mengunggah Backend ke Google Apps Script
+
+1. Masuk ke folder `backend` lalu dorong perubahan lewat `clasp`:
+   ```powershell
+   cd backend
+   clasp push
+   cd ..
+   ```
+2. Buka editor Google Apps Script (akun Google bangkom).
+3. **Jalankan fungsi `setup()` sekali** dari menu fungsi di bagian atas editor, lalu klik **Run**.
+   Langkah ini aman dijalankan ulang dan akan otomatis melakukan tiga hal penting:
+   - Menambahkan 3 judul kolom baru (`bukti_nama`, `bukti_mime`, `bukti_ukuran`) di akhir sheet `Absensi` tanpa menyentuh data lama.
+   - Mengisi 28 hari libur awal (Desember 2026 dan tahun 2027) ke sheet `HariLibur` jika sheet tersebut masih kosong.
+   - **Mencabut akses berbagi** yang sebelumnya terlanjur diberikan pada folder Drive `Absensi - Bukti`, sehingga folder itu menjadi privat dan file bukti di dalamnya hanya dibagikan ke pemilik data dan admin aktif.
+4. Periksa **Execution log** setelah `setup()` selesai. Pastikan muncul `"status":"OK"` dan cek bagian `"absensiBuktiAksesDicabut"`.
+5. **Perbarui versi Web App** agar endpoint baru aktif:
+   - Di editor Apps Script, klik **Deploy** → **Manage deployments**.
+   - Klik ikon pensil (**Edit**) pada deployment yang sedang aktif (jangan buat deployment baru agar URL `API_URL` tidak berubah).
+   - Pada bagian **Version**, pilih **New version**, isi deskripsi mis. `Fase 2 - Absensi`, lalu klik **Deploy**.
+   - Verifikasi cepat: buka URL Web App di browser, pastikan respons menampilkan `"fase":2`.
+
+---
+
+## Langkah 3: Memublikasikan Frontend ke GitHub Pages
+
+1. Dari folder utama proyek, simpan dan dorong perubahan ke GitHub:
+   ```powershell
+   git status
+   git add .
+   git commit -m "Fase 2: modul absensi dan hapus laporan/komentar"
+   git push
+   ```
+2. Tunggu GitHub Actions selesai mem-build dan memperbarui GitHub Pages (biasanya 1–2 menit).
+
+---
+
+## Langkah 4: Langkah Pertama Setelah Online (Khusus Admin)
+
+1. Masuk sebagai **Admin**, lalu buka menu **Absensi** → tab **Pengaturan Absensi**.
+2. Di bagian **Saldo Cuti Anggota — Tahun 2026**, klik **Isi / Ubah** pada tiap anggota untuk memasukkan **sisa cuti 2026 per hari ini**.
+3. Pindahkan pilihan tahun ke **Tahun 2027** untuk memastikan saldo 2027 otomatis terhitung (`12 + sisa 2026`, maksimal 6 hari). Jika perlu koreksi khusus, gunakan tombol **Koreksi**.
+4. Di bagian **Hari Libur Nasional & Cuti Bersama**, periksa daftar libur 2026–2027 (terutama 24–25 Desember 2026 dan tanggal 2027 agar sesuai SKB 3 Menteri resmi). Ubah atau tambah jika ada perubahan.
+
+---
+
+## Langkah 5: Cara Mengetes Manual (Langkah demi Langkah)
+
+### A. Pengisian Rencana Kehadiran & Saldo Cuti
+
+Saldo 2026 hanya berkurang oleh cuti bertanggal **sesudah** hari admin mengisi sisa cuti, jadi untuk mengetes pemotongan pakai tanggal besok atau sesudahnya.
+
+1. Buka **Absensi** → tab **Rencana Saya**.
+2. Coba isi **Satu Tanggal** (hari kerja) dengan status **WFO** → pastikan muncul di daftar sebelah kanan dan di tab **Kalender Tim**.
+3. Coba mode **Rentang Tanggal / Rutin**:
+   - Pilih rentang 1 bulan, centang hari **Jum**, status **WFH** → pastikan hanya hari Jumat yang merupakan hari kerja yang terisi (Jumat tanggal merah otomatis dilewati).
+   - Pilih rentang yang melewati Sabtu/Minggu atau 24–25 Desember, status **Dinas Luar**, lalu centang **Termasuk hari libur** → pastikan tanggal merah/akhir pekan ikut tersimpan.
+4. Coba isi **Cuti → Tahunan** melebihi sisa saldo → pastikan muncul **peringatan kuning**, tetapi data **tetap bisa disimpan** dan sisa saldo berkurang (menjadi minus).
+5. Coba isi **Cuti → Alasan Penting** → pastikan sisa saldo Cuti Tahunan **tidak** berkurang.
+6. Coba ubah status pada **tanggal yang sudah lewat** → pastikan berhasil tersimpan dan tercatat di sheet `LogAktivitas`.
+
+### B. Privasi Bukti & Keterangan (Uji dengan 2 Akun: Admin & Anggota Biasa)
+1. Masuk sebagai **Anggota A**, isi absensi **Sakit** disertai **keterangan** dan **upload file bukti** (PDF/JPG/PNG).
+2. Masuk sebagai **Anggota B** (bukan admin):
+   - Buka **Kalender Tim** → status `SKT` milik Anggota A terlihat.
+   - Klik sel milik Anggota A → keterangan dan file bukti **tidak muncul**, ada pesan bahwa keterangan dan bukti hanya untuk pemilik data dan admin.
+   - Coba buka folder `Aplikasi Bangkom` / `Absensi - Bukti` di Google Drive Anggota B → tidak boleh bisa diakses.
+3. Masuk sebagai **Admin**:
+   - Klik sel milik Anggota A di **Kalender Tim** → keterangan muncul, tombol **Pratinjau** dan **Buka di Drive** pada file bukti bisa dibuka.
+   - Ubah status Anggota A dari modal tersebut → pastikan tersimpan dan tercatat di `LogAktivitas`.
+
+### C. Rekap, Export Excel, dan Cetak/PDF
+1. Buka tab **Rekap**.
+2. Pastikan hari kerja yang belum diisi dihitung pada kolom **Belum Diisi** (tidak dianggap WFO).
+3. Klik **Export Excel (.xlsx)** → buka file unduhan di Microsoft Excel atau Google Sheets. Pastikan terdapat 2 sheet: **Ringkasan** dan **Harian**.
+4. Klik **Cetak / Simpan PDF** → pastikan sidebar dan tombol navigasi tersembunyi di pratinjau cetak, dan tabel tersusun rapi mendatar (landscape).
+
+### D. Sisa Fase 1: Hapus Laporan Tindak Lanjut & Komentar
+1. Buka salah satu dokumen di **Persuratan**.
+2. Tambah 1 laporan tindak lanjut (dengan lampiran file) dan 1 komentar memakai **Akun A**.
+3. Masuk sebagai **Akun B** (anggota biasa) → tombol **Hapus** tidak muncul pada laporan dan komentar milik Akun A.
+4. Masuk kembali sebagai **Akun A** (atau **Admin**) → klik **Hapus** pada laporan dan komentar, konfirmasi di dialog → keduanya hilang dari halaman, file laporan berpindah ke folder `Arsip` di Drive, dan muncul entri penghapusan di **Riwayat Aktivitas**.

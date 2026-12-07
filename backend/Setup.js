@@ -1,8 +1,8 @@
 /**
  * Fungsi setup() untuk inisialisasi awal & pembaruan struktur Aplikasi Bangkom.
  * Aman dijalankan berulang kali (idempotent): tidak membuat folder,
- * spreadsheet, sheet, atau admin ganda, serta menambahkan judul kolom baru
- * tanpa mengubah data lama.
+ * spreadsheet, sheet, hari libur, atau admin ganda, serta menambahkan judul
+ * kolom baru tanpa mengubah data lama.
  *
  * Prasyarat Script Properties sebelum menjalankan setup():
  * - GOOGLE_CLIENT_ID
@@ -17,6 +17,38 @@ var DEFAULT_PENGATURAN = [
   { kunci: 'cuti_bersama_potong_saldo', nilai: 'false' },
   { kunci: 'saldo_cuti_tahunan_default', nilai: '12' },
   { kunci: 'max_upload_mb', nilai: '20' }
+];
+
+// Daftar hari libur awal (diisi oleh setup() hanya jika sheet HariLibur masih kosong).
+var DEFAULT_HARI_LIBUR = [
+  { tanggal: '2026-12-24', jenis: 'cuti_bersama', nama: 'Natal' },
+  { tanggal: '2026-12-25', jenis: 'libur', nama: 'Natal' },
+  { tanggal: '2027-01-01', jenis: 'libur', nama: 'Tahun Baru Masehi' },
+  { tanggal: '2027-01-05', jenis: 'libur', nama: 'Isra Mikraj' },
+  { tanggal: '2027-02-05', jenis: 'cuti_bersama', nama: 'Tahun Baru Imlek' },
+  { tanggal: '2027-02-06', jenis: 'libur', nama: 'Tahun Baru Imlek' },
+  { tanggal: '2027-03-08', jenis: 'libur', nama: 'Hari Suci Nyepi' },
+  { tanggal: '2027-03-09', jenis: 'cuti_bersama', nama: 'Idul Fitri' },
+  { tanggal: '2027-03-10', jenis: 'libur', nama: 'Idul Fitri' },
+  { tanggal: '2027-03-11', jenis: 'libur', nama: 'Idul Fitri' },
+  { tanggal: '2027-03-12', jenis: 'cuti_bersama', nama: 'Idul Fitri' },
+  { tanggal: '2027-03-15', jenis: 'cuti_bersama', nama: 'Idul Fitri' },
+  { tanggal: '2027-03-25', jenis: 'cuti_bersama', nama: 'Wafat Yesus Kristus' },
+  { tanggal: '2027-03-26', jenis: 'libur', nama: 'Wafat Yesus Kristus' },
+  { tanggal: '2027-03-28', jenis: 'libur', nama: 'Paskah' },
+  { tanggal: '2027-05-01', jenis: 'libur', nama: 'Hari Buruh' },
+  { tanggal: '2027-05-06', jenis: 'libur', nama: 'Kenaikan Yesus Kristus' },
+  { tanggal: '2027-05-17', jenis: 'libur', nama: 'Idul Adha' },
+  { tanggal: '2027-05-18', jenis: 'cuti_bersama', nama: 'Idul Adha' },
+  { tanggal: '2027-05-19', jenis: 'cuti_bersama', nama: 'Waisak' },
+  { tanggal: '2027-05-20', jenis: 'libur', nama: 'Waisak' },
+  { tanggal: '2027-06-01', jenis: 'libur', nama: 'Hari Lahir Pancasila' },
+  { tanggal: '2027-06-06', jenis: 'libur', nama: 'Tahun Baru Islam' },
+  { tanggal: '2027-08-15', jenis: 'libur', nama: 'Maulid Nabi Muhammad' },
+  { tanggal: '2027-08-17', jenis: 'libur', nama: 'Proklamasi Kemerdekaan' },
+  { tanggal: '2027-12-24', jenis: 'cuti_bersama', nama: 'Natal' },
+  { tanggal: '2027-12-25', jenis: 'libur', nama: 'Natal' },
+  { tanggal: '2027-12-26', jenis: 'libur', nama: 'Isra Mikraj' }
 ];
 
 function generateRandomSecret() {
@@ -122,6 +154,20 @@ function ensureDefaultSettings() {
   }
 }
 
+/**
+ * Mengisi daftar hari libur awal HANYA jika sheet HariLibur benar-benar masih kosong.
+ */
+function ensureInitialHariLibur() {
+  var existing = dbList('HariLibur', { includeDeleted: true });
+  if (existing.length > 0) {
+    return 0;
+  }
+  for (var i = 0; i < DEFAULT_HARI_LIBUR.length; i++) {
+    dbInsert('HariLibur', DEFAULT_HARI_LIBUR[i], 'system');
+  }
+  return DEFAULT_HARI_LIBUR.length;
+}
+
 function ensureInitialAdmin() {
   var adminEmail = normalizeEmail(getProp('ADMIN_EMAIL'));
   var adminName = String(getProp('ADMIN_NAME') || '').trim();
@@ -189,7 +235,11 @@ function setup() {
 
   ensureAllSheets(ss);
   ensureDefaultSettings();
+  var hariLiburSeeded = ensureInitialHariLibur();
   var adminResult = ensureInitialAdmin();
+
+  // Cabut akses berbagi yang sudah terlanjur diberikan hanya pada folder "Absensi - Bukti".
+  var absensiRevoke = revokeAbsensiBuktiFolderAccess();
 
   var summary = {
     status: 'OK',
@@ -197,6 +247,9 @@ function setup() {
     spreadsheetId: ss.getId(),
     totalSheets: Object.keys(DB_SCHEMAS).length,
     totalSharedSubfolders: driveInfo.subfolders.length,
+    hariLiburSeeded: hariLiburSeeded,
+    absensiBuktiAksesDicabut: absensiRevoke.removed,
+    absensiBuktiWarning: absensiRevoke.warning,
     adminCreated: adminResult.created,
     aksesDriveGagal: syncAllMemberAccess()
   };

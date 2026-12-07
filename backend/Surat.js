@@ -414,9 +414,11 @@ function formatLogRingkasan(log, detailObj, userMap) {
   if (log.entitas === 'TindakLanjut') {
     if (log.aksi === 'create') return 'Menambahkan laporan tindak lanjut';
     if (log.aksi === 'upload') return 'Mengunggah file laporan "' + (d.nama || '') + '"';
+    if (log.aksi === 'delete') return 'Menghapus laporan tindak lanjut';
   }
-  if (log.entitas === 'Komentar' && log.aksi === 'create') {
-    return 'Menambahkan komentar';
+  if (log.entitas === 'Komentar') {
+    if (log.aksi === 'create') return 'Menambahkan komentar';
+    if (log.aksi === 'delete') return 'Menghapus komentar';
   }
   return log.aksi + ' ' + log.entitas;
 }

@@ -1,7 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2, CheckSquare, RotateCcw } from 'lucide-react';
-import { apiRequest } from '../../api/client.js';
+import { apiRequest, dataTerakhir } from '../../api/client.js';
 import {
   EmptyState,
   ErrorBanner,
@@ -42,17 +42,21 @@ const GROUPS = [
 ];
 
 export default function TugasSayaPage() {
-  const [items, setItems] = useState([]);
+  const [items, setItems] = useState(() => dataTerakhir('tugas.list')?.items || []);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState(null);
   const [busyId, setBusyId] = useState('');
 
+  const urutan = useRef(0);
+
   const loadTugas = useCallback(async () => {
+    const nomor = ++urutan.current;
     setLoading(true);
     setError('');
     try {
       const data = await apiRequest('tugas.list');
+      if (nomor !== urutan.current) return;
       setItems(data.items || []);
     } catch (err) {
       setError(err.message || 'Gagal memuat daftar tugas.');
@@ -86,6 +90,16 @@ export default function TugasSayaPage() {
   async function handleStatusChange(item, nextStatus) {
     setBusyId(item.id);
     setError('');
+    // Kartu langsung pindah; server menyusul di belakang.
+    urutan.current += 1;
+    setItems((lama) =>
+      lama.map((x) => {
+        if (x.id !== item.id) return x;
+        const kelompok =
+          nextStatus === 'selesai' ? 'selesai' : x.kelompok === 'selesai' ? 'aktif' : x.kelompok;
+        return { ...x, status: nextStatus, kelompok };
+      })
+    );
     try {
       await apiRequest('disposisi.updateStatus', {
         id: item.id,
@@ -96,8 +110,9 @@ export default function TugasSayaPage() {
         type: 'success',
         message: `Tugas "${item.surat_perihal}" diperbarui menjadi ${label}.`
       });
-      await loadTugas();
+      loadTugas();
     } catch (err) {
+      await loadTugas();
       setError(err.message || 'Gagal memperbarui status tugas.');
     } finally {
       setBusyId('');

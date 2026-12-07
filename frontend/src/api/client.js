@@ -6,7 +6,23 @@ export function getStoredSession() {
   return localStorage.getItem(SESSION_STORAGE_KEY) || '';
 }
 
+// Ingatan data terakhir (hanya selama tab terbuka) supaya halaman yang pernah
+// dibuka langsung tampil, lalu diperbarui di belakang.
+const ingatan = new Map();
+const AKSI_BACA = /\.(list|detail|me)$/;
+let generasi = 0;
+
+function lupakanSemua() {
+  generasi += 1;
+  ingatan.clear();
+}
+
+export function dataTerakhir(action, payload = {}) {
+  return ingatan.get(action + JSON.stringify(payload));
+}
+
 export function setStoredSession(token) {
+  lupakanSemua();
   if (token) {
     localStorage.setItem(SESSION_STORAGE_KEY, token);
   } else {
@@ -35,6 +51,10 @@ export async function apiRequest(action, payload = {}, options = {}) {
   }
 
   const session = options.skipSession ? '' : getStoredSession();
+  const baca = AKSI_BACA.test(action);
+  // Setiap perubahan data membuang ingatan, supaya yang sudah dihapus tidak muncul lagi.
+  if (!baca) lupakanSemua();
+  const generasiMulai = generasi;
   let response;
 
   try {
@@ -50,6 +70,7 @@ export async function apiRequest(action, payload = {}, options = {}) {
       })
     });
   } catch (err) {
+    if (!baca) lupakanSemua();
     throw new ApiError(
       'SERVER',
       'Tidak dapat terhubung ke server. Periksa koneksi internet Anda lalu coba lagi.'
@@ -66,6 +87,9 @@ export async function apiRequest(action, payload = {}, options = {}) {
     );
   }
 
+  // Bacaan yang berjalan selagi data diubah bisa berisi data lama.
+  if (!baca) lupakanSemua();
+
   if (!body || body.ok !== true) {
     const code = body?.error?.code || 'SERVER';
     const message = body?.error?.message || 'Terjadi kesalahan pada server.';
@@ -77,5 +101,8 @@ export async function apiRequest(action, payload = {}, options = {}) {
     throw new ApiError(code, message);
   }
 
+  if (baca && generasi === generasiMulai) {
+    ingatan.set(action + JSON.stringify(payload), body.data);
+  }
   return body.data;
 }
