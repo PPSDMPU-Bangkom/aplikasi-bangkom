@@ -204,7 +204,13 @@ export const KASUS_BACA = [
   ['saldocuti.list', { tahun: 2026 }, PELAKU.ADMIN],
   ['saldocuti.list', { tahun: 2027 }, PELAKU.ADMIN],
   ['saldocuti.list', { tahun: 2027 }, PELAKU.BUDI],
-  ['saldocuti.list', {}, PELAKU.CITRA]
+  ['saldocuti.list', {}, PELAKU.CITRA],
+  ['absensi.list', { bulan: '2026-12' }, PELAKU.ADMIN],
+  ['absensi.list', { bulan: '2026-12' }, PELAKU.BUDI],
+  ['absensi.list', { bulan: '2026-12' }, PELAKU.CITRA],
+  ['absensi.list', { bulan: '2027-01' }, PELAKU.ADMIN],
+  ['absensi.list', { bulan: '2027-01' }, PELAKU.BUDI],
+  ['absensi.list', { bulan: '2027-01' }, PELAKU.CITRA]
 ];
 
 export const KASUS_TOLAK = [
@@ -231,5 +237,8 @@ export const KASUS_TOLAK = [
   ['harilibur.save', { tanggal: '2026-12-31', nama: 'X' }, PELAKU.BUDI],
   ['harilibur.save', { tanggal: '2026-12-25', nama: 'X' }, PELAKU.ADMIN],
   ['saldocuti.save', { user_id: 'a-budi', tahun: 2026, saldo_awal: 5 }, PELAKU.BUDI],
-  ['pengaturan.updateAbsensi', { sisa_cuti_maks: 6, saldo_cuti_tahunan_default: 12 }, PELAKU.BUDI]
+  ['pengaturan.updateAbsensi', { sisa_cuti_maks: 6, saldo_cuti_tahunan_default: 12 }, PELAKU.BUDI],
+  ['absensi.save', { user_id: 'a-citra', tanggal: '2026-12-09', status: 'WFO' }, PELAKU.BUDI],
+  ['absensi.delete', { id: 'ab-6' }, PELAKU.BUDI],
+  ['absensi.deleteBukti', { id: 'ab-6' }, PELAKU.BUDI]
 ];
