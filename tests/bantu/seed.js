@@ -187,7 +187,15 @@ export const KASUS_BACA = [
   ['auth.me', {}, PELAKU.BUDI],
   ['auth.me', {}, PELAKU.CITRA],
   ['anggota.list', {}, PELAKU.ADMIN],
-  ['anggota.list', {}, PELAKU.BUDI]
+  ['anggota.list', {}, PELAKU.BUDI],
+  ['surat.list', {}, PELAKU.ADMIN],
+  ['surat.list', {}, PELAKU.BUDI],
+  ['surat.list', { jenis: 'masuk' }, PELAKU.CITRA],
+  // Setiap dokumen seed yang masih ada, dilihat admin dan anggota.
+  ...SEED_LAMA.Surat.filter((s) => s.deleted !== 'true').flatMap((s) => [
+    ['surat.detail', { id: s.id }, PELAKU.ADMIN],
+    ['surat.detail', { id: s.id }, PELAKU.BUDI]
+  ])
 ];
 
 export const KASUS_TOLAK = [
@@ -196,5 +204,10 @@ export const KASUS_TOLAK = [
   ['anggota.create', { nama: 'Baru Uji', email: 'baru@example.test' }, PELAKU.BUDI],
   ['anggota.create', { nama: 'Baru Uji', email: 'BUDI@example.test' }, PELAKU.ADMIN],
   ['anggota.update', { id: 'a-admin', nama: 'Admin Uji', role: 'anggota' }, PELAKU.ADMIN],
-  ['anggota.delete', { id: 'a-eko' }, PELAKU.ADMIN]
+  ['anggota.delete', { id: 'a-eko' }, PELAKU.ADMIN],
+  ['surat.list', { jenis: 'aneh' }, PELAKU.BUDI],
+  ['surat.detail', { id: 'sm-3' }, PELAKU.ADMIN], // dokumen terhapus
+  ['surat.delete', { id: 'sm-1' }, PELAKU.CITRA],
+  ['surat.toggleTerlaksana', { id: 'sm-1' }, PELAKU.BUDI],
+  ['surat.deleteFile', { id: 'f-1' }, PELAKU.CITRA]
 ];
