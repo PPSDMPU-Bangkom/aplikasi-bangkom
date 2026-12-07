@@ -96,7 +96,7 @@ test('hook pendaftaran menolak email asing dan menerima anggota aktif', async ()
 });
 
 test('hak panggil semua fungsi public dan skema bk tertutup', async () => {
-  const SERVER = ['berkas_catat', 'berkas_tugas', 'berkas_tandai_arsip', 'drive_akses', 'cadangan_ambil', 'cadangan_pulihkan'];
+  const SERVER = ['berkas_catat', 'berkas_tugas', 'berkas_tandai_arsip', 'drive_akses', 'cadangan_ambil', 'cadangan_pulihkan', 'email_pengingat', 'email_ambil', 'email_lapor'];
   const { rows } = await db.query(`select p.oid::regprocedure::text sig, p.proname nama, p.prosecdef def,
       coalesce(array_to_string(p.proconfig, ','), '') conf
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public'`);
