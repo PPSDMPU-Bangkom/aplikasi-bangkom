@@ -40,9 +40,10 @@ export default function AppLayout() {
   const sisaUnggah = useAntrean().antre.length;
   const [tanyaKeluar, setTanyaKeluar] = useState(false);
 
-  const { pathname, search } = useLocation();
+  const { pathname, key: kunciLokasi } = useLocation();
   const [menuBuka, setMenuBuka] = useState(false); // hanya berpengaruh di HP
-  useEffect(() => { setMenuBuka(false); }, [pathname, search]);
+  // key berubah di tiap navigasi, termasuk saat memilih halaman yang sedang dibuka.
+  useEffect(() => { setMenuBuka(false); }, [kunciLokasi]);
   const [notif, setNotif] = useState(() => dataTerakhir('notifikasi.list'));
   const [galatNotif, setGalatNotif] = useState('');
   const urutanNotif = useRef(0);

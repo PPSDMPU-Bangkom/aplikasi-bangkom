@@ -45,6 +45,7 @@ export default function PustakaPage({ modul }) {
 
   const [data, setData] = useState(() => dataTerakhir('pustaka.list', { modul }));
   const [galat, setGalat] = useState('');
+  const [segar, setSegar] = useState(false); // sudah dimuat dari server, bukan dari ingatan
   const [saring, setSaring] = useState({ kategori: '', tahun: '', status: '', cari: '' });
   const [form, setForm] = useState(null); // 'baru' atau data yang diubah
 
@@ -52,6 +53,7 @@ export default function PustakaPage({ modul }) {
     setGalat('');
     try {
       setData(await apiRequest('pustaka.list', { modul }));
+      setSegar(true);
     } catch (err) {
       setGalat(err.message || 'Gagal memuat data.');
     }
@@ -118,7 +120,7 @@ export default function PustakaPage({ modul }) {
       </div>
 
       <ErrorBanner message={galat} onRetry={muat} />
-      {buka && data && !terpilih && <ErrorBanner message="Data yang dicari sudah dihapus atau tidak ditemukan." />}
+      {buka && segar && !terpilih && <ErrorBanner message="Data yang dicari sudah dihapus atau tidak ditemukan." />}
 
       <section className="panel">
         <div className="filter-bar">
