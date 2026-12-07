@@ -36,7 +36,7 @@ for (const [action, payload, pelaku] of KASUS_TOLAK) {
   });
 }
 
-test('setiap aksi lama punya fungsi database', { todo: 'lengkap setelah Task 11' }, async () => {
+test('setiap aksi lama punya fungsi database', async () => {
   const KE_APPS_SCRIPT = ['surat.uploadFile', 'tindaklanjut.uploadFile', 'absensi.uploadBukti'];
   for (const action of Object.keys(muatBackendLama(SEED_LAMA).routes).filter((a) => !KE_APPS_SCRIPT.includes(a))) {
     const { rows } = await db.query(
