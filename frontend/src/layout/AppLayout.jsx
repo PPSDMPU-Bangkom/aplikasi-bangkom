@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { NavLink, Outlet } from 'react-router-dom';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
+  Bell,
   BookOpen,
   Calendar,
   CheckSquare,
@@ -13,6 +14,7 @@ import {
   Users
 } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext.jsx';
+import { apiRequest, dataTerakhir } from '../api/client.js';
 import { getInitials } from '../lib/format.js';
 import { antrean } from '../lib/antreanUnggah.js';
 import StatusUnggah, { useAntrean } from '../components/StatusUnggah.jsx';
@@ -32,6 +34,32 @@ export default function AppLayout() {
   const { user, logout } = useAuth();
   const sisaUnggah = useAntrean().antre.length;
   const [tanyaKeluar, setTanyaKeluar] = useState(false);
+
+  const { pathname } = useLocation();
+  const [notif, setNotif] = useState(() => dataTerakhir('notifikasi.list'));
+  const [galatNotif, setGalatNotif] = useState('');
+  const urutanNotif = useRef(0);
+
+  const muatNotif = useCallback(async () => {
+    const nomor = ++urutanNotif.current;
+    try {
+      const data = await apiRequest('notifikasi.list');
+      if (nomor !== urutanNotif.current) return; // jawaban lama tidak boleh menimpa yang baru
+      setNotif(data);
+      setGalatNotif('');
+    } catch (err) {
+      if (nomor === urutanNotif.current) setGalatNotif(err.message || 'Gagal memuat notifikasi.');
+    }
+  }, []);
+
+  // Diperiksa tiap pindah halaman dan tiap menit selama tab terlihat.
+  useEffect(() => {
+    muatNotif();
+    const pengingat = setInterval(() => document.visibilityState === 'visible' && muatNotif(), 60000);
+    return () => clearInterval(pengingat);
+  }, [muatNotif, pathname]);
+
+  const belum = notif?.belum_dibaca || 0;
 
   function keluar() {
     antrean.kosongkan();
@@ -65,6 +93,17 @@ export default function AppLayout() {
           <NavLink to="/absensi" className={navClass}>
             <Calendar size={16} aria-hidden="true" />
             <span>Absensi</span>
+          </NavLink>
+
+          <NavLink to="/notifikasi" className={navClass}>
+            <Bell size={16} aria-hidden="true" />
+            <span>Notifikasi</span>
+            {belum > 0 && (
+              <span className="nav-count">
+                {belum > 99 ? '99+' : belum}
+                <span className="sr-only"> belum dibaca</span>
+              </span>
+            )}
           </NavLink>
 
           {user?.role === 'admin' && (
@@ -114,7 +153,7 @@ export default function AppLayout() {
 
       <div className="main-area">
         <main className="content-container">
-          <Outlet />
+          <Outlet context={{ notif, galatNotif, muatNotif }} />
         </main>
       </div>
 
