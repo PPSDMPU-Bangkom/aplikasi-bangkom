@@ -185,10 +185,16 @@ export function keSeedBaru(seedLama) {
 export const KASUS_BACA = [
   ['auth.me', {}, PELAKU.ADMIN],
   ['auth.me', {}, PELAKU.BUDI],
-  ['auth.me', {}, PELAKU.CITRA]
+  ['auth.me', {}, PELAKU.CITRA],
+  ['anggota.list', {}, PELAKU.ADMIN],
+  ['anggota.list', {}, PELAKU.BUDI]
 ];
 
 export const KASUS_TOLAK = [
   ['auth.me', {}, PELAKU.ADMIN2],
-  ['auth.me', {}, PELAKU.DEWI]
+  ['auth.me', {}, PELAKU.DEWI],
+  ['anggota.create', { nama: 'Baru Uji', email: 'baru@example.test' }, PELAKU.BUDI],
+  ['anggota.create', { nama: 'Baru Uji', email: 'BUDI@example.test' }, PELAKU.ADMIN],
+  ['anggota.update', { id: 'a-admin', nama: 'Admin Uji', role: 'anggota' }, PELAKU.ADMIN],
+  ['anggota.delete', { id: 'a-eko' }, PELAKU.ADMIN]
 ];
