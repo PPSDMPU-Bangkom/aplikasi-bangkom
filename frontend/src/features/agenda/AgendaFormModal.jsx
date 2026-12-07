@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { apiRequest, dataTerakhir } from '../../api/client.js';
 import { ErrorBanner, Modal } from '../../components/Feedback.jsx';
@@ -19,6 +19,13 @@ export default function AgendaFormModal({ awal, onSaved, onClose }) {
   const [surat, setSurat] = useState(() => dataTerakhir('surat.list', { jenis: 'masuk' })?.items || []);
   const [galat, setGalat] = useState('');
   const [menyimpan, setMenyimpan] = useState(false);
+  const judulRef = useRef(null);
+
+  // autoFocus tidak jalan di dalam dialog: showModal() memindahkan fokus ke tombol pertama.
+  useEffect(() => {
+    const t = window.setTimeout(() => judulRef.current?.focus(), 0);
+    return () => window.clearTimeout(t);
+  }, []);
 
   useEffect(() => {
     apiRequest('anggota.list').then((d) => setAnggota(d.items), (e) => setGalat(e.message));
@@ -67,7 +74,7 @@ export default function AgendaFormModal({ awal, onSaved, onClose }) {
         <form onSubmit={simpan}>
           <div className="modal-body modal-scroll-body">
             <ErrorBanner message={galat} />
-            {input('judul', 'Judul kegiatan', { required: true, maxLength: 200, autoFocus: true })}
+            {input('judul', 'Judul kegiatan', { required: true, maxLength: 200, ref: judulRef })}
             <div className="form-grid-2">
               <div className="form-field">
                 <label htmlFor="agenda-jenis" className="form-label">Jenis</label>

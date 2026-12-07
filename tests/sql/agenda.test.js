@@ -130,3 +130,12 @@ test('cadangan memuat agenda dan bisa dipulihkan; anonim ditolak', async () => {
     await ditolak(panggil(db, f, {}, { peran: 'anon' }), '42501', f);
   }
 });
+
+// Isian persis yang dikirim tombol "Isi Dinas Luar" di halaman kegiatan (tanpa hari_minggu).
+test('Dinas Luar dari agenda: rentang tanpa pilihan hari mengisi semua hari kerja', async () => {
+  const db = await siapkan();
+  const hasil = await sebagai(db, 'ani', 'absensi_save', {
+    user_id: 'ani', status: 'Dinas Luar', keterangan: 'Agenda: Uji', tanggal_mulai: '2026-12-11', tanggal_selesai: '2026-12-14'
+  });
+  assert.deepEqual(hasil.items.map((i) => i.tanggal).sort(), ['2026-12-11', '2026-12-14']); // Sabtu-Minggu dilewati
+});

@@ -314,7 +314,7 @@ export default function AgendaDetailPage() {
       <ConfirmDialog
         open={tanya === 'dinas'}
         title="Isi absensi Dinas Luar?"
-        message={`Untuk ${sasaranDinas.map((p) => p.nama).join(', ')} pada hari kerja ${formatTanggal(item.tanggal_mulai)} s.d. ${formatTanggal(item.tanggal_selesai)}. Status yang sudah terisi pada tanggal itu akan diganti.`}
+        message={`Untuk ${sasaranDinas.map((p) => p.nama).join(', ')} pada hari kerja ${formatTanggal(item.tanggal_mulai)}${item.tanggal_selesai !== item.tanggal_mulai ? ` s.d. ${formatTanggal(item.tanggal_selesai)}` : ''}. Status yang sudah terisi pada tanggal itu akan diganti.`}
         confirmLabel="Isi Dinas Luar"
         confirmVariant="primary"
         loading={sibuk}
