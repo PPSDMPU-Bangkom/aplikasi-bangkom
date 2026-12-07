@@ -10,3 +10,6 @@ dari-gemini/
 .env
 .env.local
 .DS_Store
+
+# Halaman uji coba sementara (tidak ditayangkan)
+uji-coba/
