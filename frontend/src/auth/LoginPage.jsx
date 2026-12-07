@@ -18,15 +18,24 @@ export default function LoginPage() {
     }
 
     let timerId = null;
+    let batal = false;
 
-    function initGoogleButton() {
+    async function initGoogleButton() {
       if (!window.google?.accounts?.id || !buttonRef.current) {
         timerId = window.setTimeout(initGoogleButton, 200);
         return;
       }
 
+      // Nonce: Google menerima sidik (SHA-256), Supabase menerima aslinya.
+      const nonce = crypto.randomUUID();
+      const sidik = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce));
+      if (batal) {
+        return;
+      }
+
       window.google.accounts.id.initialize({
         client_id: GOOGLE_CLIENT_ID,
+        nonce: Array.from(new Uint8Array(sidik), (b) => b.toString(16).padStart(2, '0')).join(''),
         callback: async (response) => {
           if (!response?.credential) {
             setAuthError('Login Google dibatalkan atau tidak mengembalikan token.');
@@ -34,7 +43,7 @@ export default function LoginPage() {
           }
           setSubmitting(true);
           try {
-            await loginWithGoogle(response.credential);
+            await loginWithGoogle(response.credential, nonce);
           } catch (err) {
             setAuthError(err.message || 'Gagal masuk. Silakan coba lagi.');
           } finally {
@@ -58,6 +67,7 @@ export default function LoginPage() {
     initGoogleButton();
 
     return () => {
+      batal = true;
       if (timerId) {
         window.clearTimeout(timerId);
       }

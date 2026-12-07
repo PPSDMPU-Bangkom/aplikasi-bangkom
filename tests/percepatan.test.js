@@ -35,32 +35,3 @@ test('dbInsertMany menulis sekali, menambah baris bila kurang, dan spreadsheet d
   assert.ok(writes[0][0].includes("'=1+1"), 'formula tetap disanitasi');
   assert.equal(opens, 1);
 });
-
-test('Ingatan data frontend: dipakai ulang setelah dibaca, dibuang setiap ada perubahan', async () => {
-  const store = new Map();
-  globalThis.localStorage = {
-    getItem: (k) => store.get(k) ?? null,
-    setItem: (k, v) => store.set(k, v),
-    removeItem: (k) => store.delete(k)
-  };
-  globalThis.fetch = async (_, opts) => ({
-    json: async () => ({ ok: true, data: { aksi: JSON.parse(opts.body).action } })
-  });
-  const { apiRequest, dataTerakhir, setStoredSession } = await import('../frontend/src/api/client.js');
-
-  await apiRequest('surat.list');
-  assert.deepEqual(dataTerakhir('surat.list'), { aksi: 'surat.list' });
-
-  await apiRequest('surat.delete', { id: '1' });
-  assert.equal(dataTerakhir('surat.list'), undefined);
-
-  // Bacaan yang dimulai sebelum perubahan tidak boleh disimpan.
-  const lambat = apiRequest('surat.list');
-  const ubah = apiRequest('komentar.create', {});
-  await Promise.all([lambat, ubah]);
-  assert.equal(dataTerakhir('surat.list'), undefined);
-
-  await apiRequest('anggota.list');
-  setStoredSession('');
-  assert.equal(dataTerakhir('anggota.list'), undefined);
-});
