@@ -352,6 +352,15 @@ function uploadAgendaFileToDrive(tahun, namaFile, base64Input, maxMb) {
   return { drive_file_id: createdFile.getId(), nama: parsed.nama, mime: parsed.mime, ukuran: parsed.ukuran };
 }
 
+// Bank Dokumen & Template/<kategori>/ atau Pustaka Regulasi/<kategori>/
+function uploadPustakaFileToDrive(namaFolder, kategori, namaFile, base64Input, maxMb) {
+  var parsed = validateAndDecodeUpload(namaFile, base64Input, maxMb);
+  var induk = getOrCreateChildFolder(ambilFolderUtama(), namaFolder);
+  var createdFile = getOrCreateChildFolder(induk, sanitizeDriveName(kategori, 'Lainnya'))
+    .createFile(Utilities.newBlob(parsed.bytes, parsed.mime, parsed.nama));
+  return { drive_file_id: createdFile.getId(), nama: parsed.nama, mime: parsed.mime, ukuran: parsed.ukuran };
+}
+
 /**
  * Mengunggah satu file bukti absensi ke Absensi - Bukti/<tahun>/<nama anggota>/
  * lalu memberikan akses Viewer per file hanya kepada pemilik data dan admin aktif.

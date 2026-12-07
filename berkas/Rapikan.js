@@ -87,7 +87,8 @@ function samakanViewer(item, seharusnya, gagal) {
 
 function rapikanArsip() {
   var selesai = [];
-  rpcServer('berkas_tugas', {}).arsip.forEach(function (berkas) {
+  var tugas = rpcServer('berkas_tugas', {});
+  tugas.arsip.forEach(function (berkas) {
     var hasil = moveFileToArchive(berkas.drive_file_id, true);
     if (hasil.ok) {
       selesai.push(berkas.drive_file_id);
@@ -95,10 +96,30 @@ function rapikanArsip() {
       console.error(hasil.warning + ' (' + berkas.drive_file_id + ')');
     }
   });
-  if (selesai.length) {
-    rpcServer('berkas_tandai_arsip', { ids: selesai });
+  var kembali = pulihkanDariArsip(tugas.kembali || []);
+  if (selesai.length || kembali.length) {
+    rpcServer('berkas_tandai_arsip', { ids: selesai, kembali: kembali });
   }
   return { jumlah: selesai.length };
+}
+
+// File milik data yang dipulihkan admin dipindah ke folder bersama supaya bisa dibuka lagi.
+function pulihkanDariArsip(daftar) {
+  var selesai = [];
+  if (!daftar.length) {
+    return selesai;
+  }
+  var induk = getOrCreateChildFolder(ambilFolderUtama(), 'Bank Dokumen & Template');
+  var tujuan = getOrCreateChildFolder(induk, 'Dipulihkan');
+  daftar.forEach(function (berkas) {
+    try {
+      DriveApp.getFileById(berkas.drive_file_id).moveTo(tujuan);
+      selesai.push(berkas.drive_file_id);
+    } catch (e) {
+      console.error('File gagal dipulihkan: ' + e.message + ' (' + berkas.drive_file_id + ')');
+    }
+  });
+  return selesai;
 }
 
 function rapikanTiapJam() {

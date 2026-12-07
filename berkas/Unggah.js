@@ -21,6 +21,14 @@ function unggahAgenda(payload, token) {
     izin.tahun, payload.nama, payload.content_base64, izin.max_upload_mb), 'agenda_catatfile');
 }
 
+// Bank dokumen dan pustaka regulasi.
+function unggahPustaka(payload, token) {
+  var sasaran = { pustaka_id: payload.pustaka_id };
+  var izin = rpcPengguna(token, 'pustaka_izinunggah', sasaran);
+  return catatBerkas(izin, sasaran, uploadPustakaFileToDrive(
+    izin.folder, izin.subfolder, payload.nama, payload.content_base64, izin.max_upload_mb), 'pustaka_catatfile');
+}
+
 function unggahBukti(payload, token) {
   var sasaran = { aksi: 'absensi.uploadBukti', absensi_ids: payload.absensi_ids, absensi_id: payload.absensi_id };
   var izin = rpcPengguna(token, 'berkas_izin', sasaran);

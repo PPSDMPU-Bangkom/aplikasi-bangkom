@@ -9,6 +9,7 @@ var RUTE = {
   'surat.uploadFile': function (payload, token) { return unggahSurat(payload, token); },
   'tindaklanjut.uploadFile': function (payload, token) { return unggahTindakLanjut(payload, token); },
   'agenda.uploadFile': function (payload, token) { return unggahAgenda(payload, token); },
+  'pustaka.uploadFile': function (payload, token) { return unggahPustaka(payload, token); },
   'absensi.uploadBukti': function (payload, token) { return unggahBukti(payload, token); },
   'drive.sinkronAkses': function (payload, token) { return sinkronAksesOlehAdmin(token); }
 };

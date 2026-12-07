@@ -248,8 +248,18 @@ test('rapikan arsip memindah file terdaftar lalu menandainya', () => {
   assert.equal(aktif.induk.nama, 'Arsip');
   assert.equal(aktif.viewers.size, 0);
   assert.equal(sampah.induk, folder);
-  assert.deepEqual(s.panggilan.at(-1).isi, { ids: [aktif.id, sampah.id] });
+  assert.deepEqual(s.panggilan.at(-1).isi, { ids: [aktif.id, sampah.id], kembali: [] });
   assert.match(s.catatan.join(' '), /hilang/);
+});
+
+test('rapikan arsip mengembalikan file milik data yang dipulihkan', () => {
+  let tugas = {};
+  const s = siap({ jawab: (f) => (f === 'berkas_tugas' ? tugas : {}) });
+  const file = s.utama.getFoldersByName('Arsip').next().createFile({ nama: 'a.pdf' });
+  tugas = { arsip: [], kembali: [{ drive_file_id: file.id }] };
+  s.box.rapikanArsip();
+  assert.equal(file.induk.nama, 'Dipulihkan');
+  assert.deepEqual(s.panggilan.at(-1).isi, { ids: [], kembali: [file.id] });
 });
 
 test('sinkron akses menambah yang kurang, mencabut yang lebih, tidak menyentuh pemilik', () => {
@@ -360,4 +370,12 @@ test('unggah notulen: izin agenda, folder per tahun, dicatat; gagal dicatat bera
   const gagal = siap({ jawab: (f) => (f === 'agenda_izinunggah' ? izin : { status: 500, galat: {} }) });
   assert.equal(gagal.kirim('agenda.uploadFile', { agenda_id: 'a-1', nama: 'x.pdf', content_base64: PDF }).ok, false);
   assert.ok(gagal.drive.cari('Aplikasi Bangkom - Uji Coba/Arsip/x.pdf'));
+});
+
+test('unggah dokumen: folder menurut modul dan kategori, dicatat lewat pustaka_catatfile', () => {
+  const izin = { oleh: 'budi', folder: 'Pustaka Regulasi', subfolder: 'PM-KP Menhub', max_upload_mb: 20 };
+  const s = siap({ jawab: (f) => (f === 'pustaka_izinunggah' ? izin : { file: { id: 'f1' } }) });
+  assert.equal(s.kirim('pustaka.uploadFile', { pustaka_id: 'p-1', nama: 'pm.pdf', content_base64: PDF }).ok, true);
+    assert.ok(s.drive.cari('Aplikasi Bangkom - Uji Coba/Pustaka Regulasi/PM-KP Menhub/pm.pdf'));
+  assert.deepEqual(s.panggilan.map((p) => p.fungsi), ['pustaka_izinunggah', 'pustaka_catatfile']);
 });
