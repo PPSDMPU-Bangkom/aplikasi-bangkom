@@ -7,5 +7,5 @@
 export const SUPABASE_URL = 'https://bmgnrpvehrxnsjyspgzz.supabase.co';
 export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_HYnpFRTA_rnXO5gQjG03CQ_c9B961GO';
 // Web App Apps Script untuk file di Google Drive.
-export const BERKAS_URL = 'https://script.google.com/macros/s/AKfycbxmF0FyKU8B_SUHun4v2u5t2jXQappMyc5m-hZ1teh-pfPbD2zXejL3iUQ9EgPTQO44/exec';
+export const BERKAS_URL = 'https://script.google.com/macros/s/AKfycbw73Of6CfT3-8L6rlX4RS4ZDg4MXXcS-HGFMrQAw1hsk6wYEjP1A6PtqKDTUTCFohev/exec';
 export const GOOGLE_CLIENT_ID = '579144306484-0q73o93qridi050plimdgiq2hvctelib.apps.googleusercontent.com';
