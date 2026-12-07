@@ -470,3 +470,71 @@ Setiap mau mengecek:
 ```powershell
 npm test
 ```
+
+## C. Apps Script berkas (urusan file Drive)
+
+Apps Script ini hanya mengunggah file, mengatur akses folder, dan memindahkan file ke Arsip.
+Proyek ujinya **terpisah** dari Apps Script yang sedang tayang, dan memakai folder Drive
+tersendiri: **Aplikasi Bangkom - Uji Coba**. Folder asli tidak disentuh.
+
+### C1. Buat proyek dan kirim kode (dikerjakan Claude setelah Anda izinkan)
+
+`clasp` harus sedang login dengan akun bangkom.
+
+```powershell
+cd "C:\Users\stefa\Desktop\Aplikasi Bangkom\berkas"
+```
+
+```powershell
+clasp create --type webapp --title "Aplikasi Bangkom Berkas - Uji"
+```
+
+Perintah di atas bisa menimpa `appsscript.json`. Kembalikan dulu, baru kirim:
+
+```powershell
+git checkout -- appsscript.json
+```
+
+```powershell
+clasp push --force
+```
+
+### C2. Isi Script Properties (Anda sendiri)
+
+1. Buka https://script.google.com dengan akun bangkom, pilih **Aplikasi Bangkom Berkas - Uji**.
+2. Klik ikon roda gigi **Project Settings** → bagian **Script Properties** → **Add script property**.
+3. Tambahkan tiga baris:
+
+| Property | Isi |
+|---|---|
+| `SUPABASE_URL` | `https://bmgnrpvehrxnsjyspgzz.supabase.co` |
+| `SUPABASE_PUBLISHABLE_KEY` | Supabase → **Project Settings → API Keys** → **Publishable key** |
+| `SUPABASE_SECRET_KEY` | Halaman yang sama → **Secret keys** (diawali `sb_secret_`) |
+
+4. Klik **Save script properties**.
+
+Kunci rahasia (`sb_secret_...`) hanya ditempel di sini. Jangan di chat, file proyek, atau repo.
+Jangan membuat `ROOT_FOLDER_ID` sendiri; langkah C3 yang mengisinya.
+
+### C3. Siapkan folder dan jadwal (Anda sendiri)
+
+1. Klik ikon **Editor** (`< >`), buka file `Drive.gs`.
+2. Di bagian atas, pilih fungsi **siapkanUjiCoba** → klik **Run**.
+3. Muncul permintaan izin: pilih akun bangkom, lalu setujui.
+4. Buka file `Rapikan.gs`, pilih fungsi **pasangPemicu** → **Run**.
+5. Cek Drive akun bangkom: ada folder **Aplikasi Bangkom - Uji Coba** berisi subfolder.
+
+### C4. Terbitkan sebagai Web App (dikerjakan Claude)
+
+```powershell
+clasp create-deployment --description "uji"
+```
+
+Alamat `https://script.google.com/macros/s/<ID>/exec` lalu diisikan ke `BERKAS_URL`
+di `frontend/src/config.js`.
+
+### Yang perlu diketahui
+
+- Akses folder bersama dan file bukti **diatur aplikasi**. Orang yang Anda tambahkan manual di Drive
+  (di luar daftar anggota aktif) akan dicabut lagi paling lambat satu jam kemudian.
+- File yang dihapus di aplikasi pindah ke **Arsip** paling lambat satu jam kemudian, tidak dihapus permanen.

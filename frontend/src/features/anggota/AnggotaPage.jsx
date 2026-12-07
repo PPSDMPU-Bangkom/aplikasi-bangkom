@@ -222,38 +222,45 @@ export default function AnggotaPage() {
     setFormOpen(true);
   }
 
+  // Data anggota sudah tersimpan; akses folder Drive menyusul tanpa menahan formulir.
+  function sinkronAksesDrive() {
+    apiRequest('drive.sinkronAkses').then(
+      (res) => {
+        if (res?.warning) setNotice({ type: 'warning', message: res.warning });
+      },
+      (err) =>
+        setNotice({
+          type: 'warning',
+          message: `Akses folder Drive belum diperbarui (${err.message}). Sistem mencoba lagi otomatis tiap jam.`
+        })
+    );
+  }
+
   async function handleFormSubmit(formData) {
     setSaving(true);
     setSaveError('');
     try {
       if (formData.id) {
-        const res = await apiRequest('anggota.update', {
+        await apiRequest('anggota.update', {
           id: formData.id,
           nama: formData.nama,
           role: formData.role
         });
-        if (res.warning) {
-          setNotice({ type: 'warning', message: res.warning });
-        } else {
-          setNotice({ type: 'success', message: `Data ${formData.nama} berhasil diperbarui.` });
-        }
+        setNotice({ type: 'success', message: `Data ${formData.nama} berhasil diperbarui.` });
       } else {
-        const res = await apiRequest('anggota.create', {
+        await apiRequest('anggota.create', {
           nama: formData.nama,
           email: formData.email,
           role: formData.role
         });
-        if (res.warning) {
-          setNotice({ type: 'warning', message: res.warning });
-        } else {
-          setNotice({
-            type: 'success',
-            message: `${formData.nama} berhasil ditambahkan dan diberi akses Viewer folder file Drive.`
-          });
-        }
+        setNotice({
+          type: 'success',
+          message: `${formData.nama} berhasil ditambahkan. Akses folder Drive diatur otomatis.`
+        });
       }
       setFormOpen(false);
       loadAnggota();
+      sinkronAksesDrive();
     } catch (err) {
       setSaveError(err.message || 'Gagal menyimpan data anggota.');
     } finally {
@@ -272,20 +279,13 @@ export default function AnggotaPage() {
     try {
       if (type === 'toggle') {
         const res = await apiRequest('anggota.toggleActive', { id: target.id });
-        if (res.warning) {
-          setNotice({ type: 'warning', message: res.warning });
-        } else {
-          const statusText = res.item.aktif ? 'diaktifkan kembali' : 'dinonaktifkan';
-          setNotice({ type: 'success', message: `Akun ${target.nama} berhasil ${statusText}.` });
-        }
+        const statusText = res.item.aktif ? 'diaktifkan kembali' : 'dinonaktifkan';
+        setNotice({ type: 'success', message: `Akun ${target.nama} berhasil ${statusText}.` });
       } else if (type === 'delete') {
-        const res = await apiRequest('anggota.delete', { id: target.id });
-        if (res.warning) {
-          setNotice({ type: 'warning', message: res.warning });
-        } else {
-          setNotice({ type: 'success', message: `Akun ${target.nama} berhasil dihapus.` });
-        }
+        await apiRequest('anggota.delete', { id: target.id });
+        setNotice({ type: 'success', message: `Akun ${target.nama} berhasil dihapus.` });
       }
+      sinkronAksesDrive();
       await loadAnggota();
       setConfirmState({ open: false, type: null, target: null });
     } catch (err) {
