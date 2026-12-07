@@ -276,6 +276,19 @@ test('sinkron akses menambah yang kurang, mencabut yang lebih, tidak menyentuh p
   assert.match(warning, /1 file/);
 });
 
+test('sinkron akses menurunkan anggota yang jadi Editor dan menutup tautan publik', () => {
+  const anggota = [{ email: 'budi@uji.test', role: 'anggota', aktif: true }];
+  const s = siap({ jawab: (f) => (f === 'berkas_izin' ? { oleh: 'admin' } : { anggota, bukti: [] }) });
+  const masuk = s.utama.getFoldersByName('Surat Masuk').next();
+  masuk.editors.add('budi@uji.test');
+  masuk.akses = 'ANYONE_WITH_LINK';
+
+  s.kirim('drive.sinkronAkses', {});
+  assert.deepEqual([...masuk.editors], []);
+  assert.deepEqual([...masuk.viewers], ['budi@uji.test']);
+  assert.equal(masuk.akses, 'PRIVATE');
+});
+
 test('rapikanTiapJam tetap menyinkronkan walau arsip gagal; pemicu tidak berganda', () => {
   const s = siap({ jawab: (f) => (f === 'berkas_tugas' ? { status: 500, galat: {} } : { anggota: [], bukti: [] }) });
   s.box.rapikanTiapJam();

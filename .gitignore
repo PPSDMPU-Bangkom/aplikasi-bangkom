@@ -14,3 +14,6 @@ dari-gemini/
 # Halaman uji coba sementara (tidak ditayangkan)
 uji-coba/
 .clasp.*.json
+
+# Hasil audit berisi daftar kelemahan: jangan ikut ke repo publik
+docs/audit/

@@ -44,19 +44,22 @@ function sinkronAkses() {
   return { warning: pesan.length ? 'Sebagian akses Drive perlu diperiksa. ' + pesan.join('; ') : '' };
 }
 
-// Viewer/Editor selain pemilik harus tepat sama dengan daftar yang diminta.
+// Selain pemilik: hanya Viewer, tepat sama dengan daftar yang diminta, tanpa tautan publik.
 function samakanViewer(item, seharusnya, gagal) {
+  if (item.getSharingAccess() !== DriveApp.Access.PRIVATE) {
+    item.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);
+  }
   var pemilik = normalizeEmail(item.getOwner().getEmail());
   var ingin = seharusnya.map(normalizeEmail).filter(function (e) { return e !== pemilik; });
   var punya = [];
 
-  function periksa(daftar, cabut) {
+  function periksa(daftar, boleh, cabut) {
     daftar.forEach(function (u) {
       var email = normalizeEmail(u.getEmail());
       if (!email || email === pemilik) {
         return;
       }
-      if (ingin.indexOf(email) !== -1) {
+      if (boleh.indexOf(email) !== -1) {
         punya.push(email);
         return;
       }
@@ -67,8 +70,9 @@ function samakanViewer(item, seharusnya, gagal) {
       }
     });
   }
-  periksa(item.getViewers(), function (email) { item.removeViewer(email); });
-  periksa(item.getEditors(), function (email) { item.removeEditor(email); });
+  // Editor dulu: anggota yang terlanjur Editor dicabut, lalu ditambahkan lagi sebagai Viewer di bawah.
+  periksa(item.getEditors(), [], function (email) { item.removeEditor(email); });
+  periksa(item.getViewers(), ingin, function (email) { item.removeViewer(email); });
 
   ingin.forEach(function (email) {
     if (punya.indexOf(email) === -1) {
