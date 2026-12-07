@@ -6,7 +6,7 @@ import {
   Calendar,
   CheckSquare,
   Contact,
-  FileText,
+  CalendarDays,
   FolderOpen,
   Home,
   LogOut,
@@ -23,7 +23,6 @@ import { ConfirmDialog } from '../components/Feedback.jsx';
 
 // Menu yang belum dibuat: ditampilkan redup supaya anggota tahu apa yang akan datang.
 const UPCOMING_MENUS = [
-  { label: 'Agenda & Notulen', icon: FileText },
   { label: 'Bank Dokumen', icon: FolderOpen },
   { label: 'Pustaka Regulasi', icon: BookOpen },
   { label: 'Buku Kontak', icon: Contact }
@@ -94,6 +93,11 @@ export default function AppLayout() {
           <NavLink to="/absensi" className={navClass}>
             <Calendar size={16} aria-hidden="true" />
             <span>Absensi</span>
+          </NavLink>
+
+          <NavLink to="/agenda" className={navClass}>
+            <CalendarDays size={16} aria-hidden="true" />
+            <span>Agenda &amp; Notulen</span>
           </NavLink>
 
           <NavLink to="/notifikasi" className={navClass}>

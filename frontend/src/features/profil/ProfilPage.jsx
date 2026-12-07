@@ -8,7 +8,8 @@ import { getInitials, todayWibYmd } from '../../lib/format.js';
 const JENIS_EMAIL = [
   ['disposisi_baru', 'Disposisi baru', 'Saat Anda ditunjuk menindaklanjuti surat.'],
   ['pengingat_deadline', 'Pengingat tenggat', '3 hari dan 1 hari sebelum tenggat, lalu saat terlambat.'],
-  ['komentar_baru', 'Komentar dan laporan', 'Saat ada komentar atau laporan baru di surat yang Anda pegang.']
+  ['komentar_baru', 'Komentar dan laporan', 'Saat ada komentar atau laporan baru di surat yang Anda pegang.'],
+  ['pengingat_agenda', 'Pengingat agenda', 'Sehari sebelum kegiatan yang Anda ikuti.']
 ];
 
 function PreferensiEmail() {
