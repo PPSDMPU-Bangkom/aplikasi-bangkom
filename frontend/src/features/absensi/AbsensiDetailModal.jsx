@@ -21,9 +21,9 @@ import {
   formatUkuranFile,
   getDriveDownloadUrl,
   getDriveViewUrl,
-  readFileAsBase64,
   validateClientFile
 } from '../../lib/format.js';
+import { antrean } from '../../lib/antreanUnggah.js';
 import {
   ABSENSI_STATUS_LIST,
   JENIS_CUTI_OPTIONS,
@@ -126,22 +126,14 @@ export default function AbsensiDetailModal({
         warnings.push(saveRes.warning);
       }
 
-      let bukti = null;
+      // Bukti menyusul lewat antrean, jadi formulir tidak menunggu unggahan.
       if (pickedFile && saveRes.ids?.length) {
-        try {
-          const base64 = await readFileAsBase64(pickedFile);
-          const upRes = await apiRequest('absensi.uploadBukti', {
-            absensi_ids: saveRes.ids,
-            nama: pickedFile.name,
-            content_base64: base64
-          });
-          bukti = upRes.bukti;
-          if (upRes.warning) {
-            warnings.push(upRes.warning);
-          }
-        } catch (uploadErr) {
-          warnings.push(`Status tersimpan, tetapi bukti gagal diunggah: ${uploadErr.message}`);
-        }
+        antrean.tambah({
+          action: 'absensi.uploadBukti',
+          data: { absensi_ids: saveRes.ids },
+          files: [pickedFile],
+          tempat: { teks: `Absensi ${member.nama}, ${formatTanggal(day.ymd)}`, ke: '/absensi' }
+        });
       }
 
       onSaved({
@@ -149,7 +141,7 @@ export default function AbsensiDetailModal({
         message: warnings.length
           ? warnings.join(' ')
           : `Rencana kehadiran ${member.nama} pada ${formatTanggal(day.ymd)} berhasil disimpan.`
-      }, (lama, bulan) => gabungItems(lama, saveRes.items || [], bulan, bukti));
+      }, (lama, bulan) => gabungItems(lama, saveRes.items || [], bulan));
       onClose();
     } catch (err) {
       setFormError(err.message || 'Gagal menyimpan rencana kehadiran.');

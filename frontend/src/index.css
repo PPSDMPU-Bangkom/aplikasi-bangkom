@@ -621,6 +621,10 @@ h3 {
   gap: var(--sp-2);
 }
 
+.alert-content svg {
+  flex-shrink: 0; /* ikon tidak boleh mengecil saat pesannya panjang */
+}
+
 .empty-state {
   padding: var(--sp-8) var(--sp-4);
   text-align: center;
@@ -653,7 +657,8 @@ h3 {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .skeleton-line {
+  .skeleton-line,
+  .unggah-putar {
     animation: none;
   }
 
@@ -1786,5 +1791,84 @@ textarea {
 @media (max-width: 1280px) {
   .detail-grid.abs-rencana-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Jendela sempit: kolom detail ditumpuk supaya teksnya tidak terjepit */
+@media (max-width: 1080px) {
+  .detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Status unggah di latar belakang (components/StatusUnggah.jsx) */
+.unggah-panel {
+  position: fixed;
+  right: var(--sp-2);
+  bottom: var(--sp-2);
+  z-index: 20;
+  width: min(376px, calc(100% - 16px));
+  max-height: 60vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  padding: var(--sp-2); /* ruang untuk bayangan */
+  overflow-wrap: anywhere;
+}
+
+.unggah-panel > * {
+  flex-shrink: 0;
+  margin: 0;
+  box-shadow: 0 10px 24px -12px rgba(16, 37, 66, 0.35);
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+}
+
+@starting-style {
+  .unggah-panel > * {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.unggah-proses {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  font-size: 13px;
+}
+
+.unggah-proses > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.unggah-putar {
+  flex-shrink: 0;
+  color: var(--navy-800);
+  animation: putar 800ms linear infinite;
+}
+
+@keyframes putar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.unggah-tautan {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .unggah-panel > * {
+    transition-property: opacity;
   }
 }

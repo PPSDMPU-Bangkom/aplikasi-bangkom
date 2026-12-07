@@ -16,6 +16,7 @@ import KalenderTimTab from './KalenderTimTab.jsx';
 import PengaturanAbsensiTab from './PengaturanAbsensiTab.jsx';
 import RekapTab from './RekapTab.jsx';
 import RencanaSayaTab from './RencanaSayaTab.jsx';
+import { useSaatUnggahSelesai } from '../../components/StatusUnggah.jsx';
 
 const BASE_TABS = [
   { key: 'kalender', label: 'Kalender Tim' },
@@ -75,6 +76,9 @@ export default function AbsensiPage() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  // Bukti diunggah di latar belakang: tampilkan hasilnya begitu selesai.
+  useSaatUnggahSelesai(loadData);
 
   function handleTabChange(nextKey) {
     setSearchParams({ tab: nextKey }, { replace: true });

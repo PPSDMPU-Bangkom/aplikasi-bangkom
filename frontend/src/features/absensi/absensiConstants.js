@@ -139,11 +139,11 @@ export function buildCalendarWeeks(days) {
 /**
  * Memasukkan baris hasil simpan ke daftar bulan yang sedang tampil.
  */
-export function gabungItems(lama, baru, bulan, bukti) {
+export function gabungItems(lama, baru, bulan) {
   const peta = new Map(lama.map((x) => [x.id, x]));
   for (const item of baru) {
     if (String(item.tanggal).startsWith(bulan)) {
-      peta.set(item.id, bukti ? { ...item, bukti } : item);
+      peta.set(item.id, item);
     }
   }
   return Array.from(peta.values());

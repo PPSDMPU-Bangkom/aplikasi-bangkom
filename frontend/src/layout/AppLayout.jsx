@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import {
   BookOpen,
@@ -14,6 +14,9 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext.jsx';
 import { getInitials } from '../lib/format.js';
+import { antrean } from '../lib/antreanUnggah.js';
+import StatusUnggah, { useAntrean } from '../components/StatusUnggah.jsx';
+import { ConfirmDialog } from '../components/Feedback.jsx';
 
 // Menu yang belum dibuat: ditampilkan redup supaya anggota tahu apa yang akan datang.
 const UPCOMING_MENUS = [
@@ -27,6 +30,13 @@ const navClass = ({ isActive }) => (isActive ? 'nav-item active' : 'nav-item');
 
 export default function AppLayout() {
   const { user, logout } = useAuth();
+  const sisaUnggah = useAntrean().antre.length;
+  const [tanyaKeluar, setTanyaKeluar] = useState(false);
+
+  function keluar() {
+    antrean.kosongkan();
+    logout();
+  }
 
   return (
     <div className="app-shell">
@@ -93,7 +103,7 @@ export default function AppLayout() {
           <button
             type="button"
             className="sidebar-logout"
-            onClick={logout}
+            onClick={() => (sisaUnggah ? setTanyaKeluar(true) : keluar())}
             aria-label="Keluar"
             title="Keluar"
           >
@@ -107,6 +117,20 @@ export default function AppLayout() {
           <Outlet />
         </main>
       </div>
+
+      <StatusUnggah />
+      <ConfirmDialog
+        open={tanyaKeluar}
+        title="Masih mengunggah file"
+        message={
+          sisaUnggah
+            ? `${sisaUnggah} file belum selesai diunggah. Jika keluar sekarang, file yang belum terkirim dibatalkan dan perlu diunggah ulang.`
+            : 'Semua file sudah selesai diproses. Keluar dari aplikasi?'
+        }
+        confirmLabel="Tetap keluar"
+        onConfirm={keluar}
+        onCancel={() => setTanyaKeluar(false)}
+      />
     </div>
   );
 }

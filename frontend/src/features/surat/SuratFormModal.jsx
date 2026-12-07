@@ -20,7 +20,6 @@ export default function SuratFormModal({
   suratMasukOptions = [],
   maxUploadMb = 20,
   loading,
-  uploadStatusText = '',
   serverError,
   onSubmit,
   onClose
@@ -398,11 +397,6 @@ export default function SuratFormModal({
           </div>
 
           <div className="modal-footer">
-            {uploadStatusText && (
-              <span className="form-hint" style={{ marginRight: 'auto' }}>
-                {uploadStatusText}
-              </span>
-            )}
             <button
               type="button"
               className="btn btn-secondary"

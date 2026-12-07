@@ -395,3 +395,13 @@ Penyebab yang pernah terjadi: **penyimpanan Google Drive akun pemilik data penuh
 3. Jalankan ulang `setup()`.
 
 Semua file yang diunggah lewat aplikasi ikut memakai jatah akun ini, jadi cek penyimpanannya sesekali.
+
+# Unggah file berjalan di latar belakang
+
+Setelah menekan Simpan, formulir langsung tertutup dan file dikirim menyusul. Progresnya terlihat di pojok kanan bawah.
+
+1. Selama tulisan **Mengunggah ...** masih tampil, jangan tutup atau muat ulang tab. Pindah menu di dalam aplikasi boleh.
+2. Kalau muncul kotak merah **gagal diunggah**, datanya sudah tersimpan tetapi filenya belum. Klik tautan **Unggah ulang di ...**, lalu pilih filenya lagi.
+3. Untuk bukti absensi: buka tanggal yang disebut di kotak merah, pilih file bukti, lalu simpan.
+4. Cara mengetes: catat surat dengan 1 file besar, pindah ke menu Beranda, tunggu tulisan **1 file selesai diunggah**, lalu buka surat itu dan cek filenya ada.
+

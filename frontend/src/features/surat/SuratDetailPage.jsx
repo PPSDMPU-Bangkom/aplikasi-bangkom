@@ -32,9 +32,10 @@ import {
   formatUkuranFile,
   getDriveDownloadUrl,
   getDriveViewUrl,
-  readFileAsBase64,
   validateClientFile
 } from '../../lib/format.js';
+import { antrean } from '../../lib/antreanUnggah.js';
+import { useAntrean, useSaatUnggahSelesai } from '../../components/StatusUnggah.jsx';
 import {
   INSTRUKSI_CEPAT,
   JENIS_LABEL_MAP,
@@ -254,7 +255,6 @@ function TindakLanjutFormModal({
   suratKeluarOptions = [],
   maxUploadMb = 20,
   loading,
-  uploadStatusText = '',
   serverError,
   onSubmit,
   onClose
@@ -434,11 +434,6 @@ function TindakLanjutFormModal({
           </div>
 
           <div className="modal-footer">
-            {uploadStatusText && (
-              <span className="form-hint" style={{ marginRight: 'auto' }}>
-                {uploadStatusText}
-              </span>
-            )}
             <button
               type="button"
               className="btn btn-secondary"
@@ -483,8 +478,6 @@ function SuratDetailPage() {
   const [editSaving, setEditSaving] = useState(false);
   const [editError, setEditError] = useState('');
 
-  // ID dokumen atau laporan yang file-nya sedang diunggah.
-  const [uploadingId, setUploadingId] = useState('');
   const [togglingTerlaksana, setTogglingTerlaksana] = useState(false);
 
   const [dispModalOpen, setDispModalOpen] = useState(false);
@@ -496,7 +489,6 @@ function SuratDetailPage() {
   const [tlModalOpen, setTlModalOpen] = useState(false);
   const [tlDefaultDispId, setTlDefaultDispId] = useState('');
   const [tlSaving, setTlSaving] = useState(false);
-  const [tlUploadStatus, setTlUploadStatus] = useState('');
   const [tlError, setTlError] = useState('');
 
   const [komentarText, setKomentarText] = useState('');
@@ -541,6 +533,11 @@ function SuratDetailPage() {
   useEffect(() => {
     loadDetail();
   }, [loadDetail]);
+
+  // File diunggah di latar belakang: tampilkan hasilnya begitu selesai.
+  useSaatUnggahSelesai(loadDetail);
+  const { antre } = useAntrean();
+  const jumlahDiunggah = (kunci) => antre.filter((x) => x.kunci === kunci).length;
 
   // Kerangka hanya untuk muatan pertama; muat ulang setelah aksi berjalan di belakang
   // supaya isi halaman dan posisi gulir tidak hilang.
@@ -628,8 +625,19 @@ function SuratDetailPage() {
     }
   }
 
+  // Masukkan file ke antrean unggah; halaman tidak perlu menunggu.
+  function antrekanFile(action, target, files) {
+    antrean.tambah({
+      action,
+      data: target,
+      files,
+      kunci: target.surat_id || target.tindak_lanjut_id,
+      tempat: { teks: `detail ${surat.nomor_surat || 'dokumen'}`, ke: `/persuratan/${surat.id}` }
+    });
+  }
+
   // Dipakai untuk lampiran dokumen ({ surat_id }) maupun file laporan ({ tindak_lanjut_id }).
-  async function handleFileUpload(e, action, target) {
+  function handleFileUpload(e, action, target) {
     const picked = Array.from(e.target.files || []);
     e.target.value = '';
     if (!picked.length) {
@@ -644,35 +652,8 @@ function SuratDetailPage() {
       }
     }
 
-    setUploadingId(target.surat_id || target.tindak_lanjut_id);
     setError('');
-    const failed = [];
-    for (const file of picked) {
-      try {
-        const base64 = await readFileAsBase64(file);
-        await apiRequest(action, {
-          ...target,
-          nama: file.name,
-          content_base64: base64
-        });
-      } catch (err) {
-        failed.push(`${file.name} (${err.message})`);
-      }
-    }
-    setUploadingId('');
-
-    if (failed.length) {
-      setNotice({
-        type: 'warning',
-        message: `Sebagian file gagal diunggah: ${failed.join('; ')}`
-      });
-    } else {
-      setNotice({
-        type: 'success',
-        message: `${picked.length} file berhasil diunggah.`
-      });
-    }
-    loadDetail();
+    antrekanFile(action, target, picked);
   }
 
   async function handleDisposisiSubmit(formData) {
@@ -730,7 +711,6 @@ function SuratDetailPage() {
   async function handleTindakLanjutSubmit(formData) {
     setTlSaving(true);
     setTlError('');
-    setTlUploadStatus('');
     try {
       const created = await apiRequest('tindaklanjut.create', {
         surat_id: surat.id,
@@ -740,39 +720,16 @@ function SuratDetailPage() {
         has_files: formData.files.length > 0
       });
 
-      const failed = [];
-      for (let i = 0; i < formData.files.length; i += 1) {
-        const file = formData.files[i];
-        setTlUploadStatus(`Mengunggah file ${i + 1} dari ${formData.files.length}...`);
-        try {
-          const base64 = await readFileAsBase64(file);
-          await apiRequest('tindaklanjut.uploadFile', {
-            tindak_lanjut_id: created.item.id,
-            nama: file.name,
-            content_base64: base64
-          });
-        } catch (err) {
-          failed.push(`${file.name} (${err.message})`);
-        }
+      if (formData.files.length) {
+        antrekanFile('tindaklanjut.uploadFile', { tindak_lanjut_id: created.item.id }, formData.files);
       }
-
       setTlModalOpen(false);
-      setTlUploadStatus('');
-
-      if (failed.length) {
-        setNotice({
-          type: 'warning',
-          message: `Laporan tersimpan, tetapi sebagian file gagal diunggah: ${failed.join('; ')}`
-        });
-      } else {
-        setNotice({ type: 'success', message: 'Laporan tindak lanjut berhasil disimpan.' });
-      }
+      setNotice({ type: 'success', message: 'Laporan tindak lanjut berhasil disimpan.' });
       loadDetail();
     } catch (err) {
       setTlError(err.message || 'Gagal menyimpan laporan tindak lanjut.');
     } finally {
       setTlSaving(false);
-      setTlUploadStatus('');
     }
   }
 
@@ -1093,10 +1050,9 @@ function SuratDetailPage() {
               </h2>
               <FileButton
                 onChange={(e) => handleFileUpload(e, 'surat.uploadFile', { surat_id: surat.id })}
-                disabled={Boolean(uploadingId)}
               >
                 <Upload size={14} aria-hidden="true" />
-                {uploadingId === surat.id ? 'Mengunggah...' : 'Unggah File'}
+                {jumlahDiunggah(surat.id) ? `Mengunggah ${jumlahDiunggah(surat.id)} file...` : 'Unggah File'}
               </FileButton>
             </div>
 
@@ -1328,7 +1284,6 @@ function SuratDetailPage() {
                           className="btn btn-ghost btn-sm"
                           onClick={() => {
                             setTlError('');
-                            setTlUploadStatus('');
                             setTlDefaultDispId(d.id);
                             setTlModalOpen(true);
                           }}
@@ -1355,7 +1310,6 @@ function SuratDetailPage() {
                 className="btn btn-secondary btn-sm"
                 onClick={() => {
                   setTlError('');
-                  setTlUploadStatus('');
                   setTlDefaultDispId('');
                   setTlModalOpen(true);
                 }}
@@ -1458,10 +1412,9 @@ function SuratDetailPage() {
                           onChange={(e) =>
                             handleFileUpload(e, 'tindaklanjut.uploadFile', { tindak_lanjut_id: tl.id })
                           }
-                          disabled={Boolean(uploadingId)}
                         >
                           <Upload size={14} aria-hidden="true" />
-                          {uploadingId === tl.id ? 'Mengunggah...' : 'Tambah File'}
+                          {jumlahDiunggah(tl.id) ? `Mengunggah ${jumlahDiunggah(tl.id)} file...` : 'Tambah File'}
                         </FileButton>
                       </div>
                     </div>
@@ -1606,7 +1559,6 @@ function SuratDetailPage() {
         suratKeluarOptions={suratKeluarOptions}
         maxUploadMb={maxUploadMb}
         loading={tlSaving}
-        uploadStatusText={tlUploadStatus}
         serverError={tlError}
         onSubmit={handleTindakLanjutSubmit}
         onClose={() => setTlModalOpen(false)}

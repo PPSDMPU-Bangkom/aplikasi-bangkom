@@ -8,7 +8,9 @@ import {
   SkeletonTable,
   StatusNotice
 } from '../../components/Feedback.jsx';
-import { formatTanggal, readFileAsBase64 } from '../../lib/format.js';
+import { formatTanggal } from '../../lib/format.js';
+import { antrean } from '../../lib/antreanUnggah.js';
+import { useSaatUnggahSelesai } from '../../components/StatusUnggah.jsx';
 import {
   BULAN_OPTIONS,
   JENIS_LABEL_MAP,
@@ -48,7 +50,6 @@ export default function SuratPage() {
   // Modal tambah dokumen
   const [formOpen, setFormOpen] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [uploadStatusText, setUploadStatusText] = useState('');
   const [saveError, setSaveError] = useState('');
 
   const loadData = useCallback(async () => {
@@ -72,6 +73,9 @@ export default function SuratPage() {
   useEffect(() => {
     loadData();
   }, [loadData]);
+
+  // Jumlah file di daftar diperbarui begitu unggahan latar belakang selesai.
+  useSaatUnggahSelesai(loadData);
 
   function handleTabChange(nextJenis) {
     // Pilihan tahun berbeda per tab, jadi jangan dibawa ke tab lain.
@@ -197,59 +201,38 @@ export default function SuratPage() {
 
   function openCreateModal() {
     setSaveError('');
-    setUploadStatusText('');
     setFormOpen(true);
   }
 
   async function handleCreateSubmit(formData) {
     setSaving(true);
     setSaveError('');
-    setUploadStatusText('');
 
     try {
       const { files, ...payload } = formData;
       const res = await apiRequest('surat.create', payload);
-      const createdId = res.item.id;
 
-      const failedUploads = [];
-      for (let i = 0; i < files.length; i += 1) {
-        const file = files[i];
-        setUploadStatusText(`Mengunggah file ${i + 1} dari ${files.length}...`);
-        try {
-          const base64 = await readFileAsBase64(file);
-          await apiRequest('surat.uploadFile', {
-            surat_id: createdId,
-            nama: file.name,
-            content_base64: base64
-          });
-        } catch (uploadErr) {
-          failedUploads.push(`${file.name} (${uploadErr.message})`);
-        }
+      // Formulir langsung ditutup; file menyusul lewat antrean di latar belakang.
+      if (files.length) {
+        antrean.tambah({
+          action: 'surat.uploadFile',
+          data: { surat_id: res.item.id },
+          files,
+          kunci: res.item.id,
+          tempat: { teks: `detail ${JENIS_LABEL_MAP[activeJenis]}`, ke: `/persuratan/${res.item.id}` }
+        });
       }
-
       setFormOpen(false);
-      setUploadStatusText('');
-
-      if (failedUploads.length > 0) {
-        setNotice({
-          type: 'warning',
-          message: `Dokumen tersimpan, tetapi sebagian file gagal diunggah: ${failedUploads.join('; ')}. Unggah ulang dari halaman detail.`
-        });
-      } else if (res.warning) {
-        setNotice({ type: 'warning', message: res.warning });
-      } else {
-        setNotice({
-          type: 'success',
-          message: `${JENIS_LABEL_MAP[activeJenis]} berhasil dicatat.`
-        });
-      }
-
+      setNotice(
+        res.warning
+          ? { type: 'warning', message: res.warning }
+          : { type: 'success', message: `${JENIS_LABEL_MAP[activeJenis]} berhasil dicatat.` }
+      );
       loadData();
     } catch (err) {
       setSaveError(err.message || 'Gagal menyimpan dokumen.');
     } finally {
       setSaving(false);
-      setUploadStatusText('');
     }
   }
 
@@ -522,7 +505,6 @@ export default function SuratPage() {
         suratMasukOptions={suratMasukOptions}
         maxUploadMb={maxUploadMb}
         loading={saving}
-        uploadStatusText={uploadStatusText}
         serverError={saveError}
         onSubmit={handleCreateSubmit}
         onClose={() => setFormOpen(false)}

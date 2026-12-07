@@ -14,9 +14,9 @@ import {
   formatTanggal,
   formatUkuranFile,
   getDriveViewUrl,
-  readFileAsBase64,
   validateClientFile
 } from '../../lib/format.js';
+import { antrean } from '../../lib/antreanUnggah.js';
 import {
   ABSENSI_STATUS_LIST,
   HARI_MINGGU_OPTIONS,
@@ -220,22 +220,14 @@ export default function RencanaSayaTab({
         warnings.push(saveRes.warning);
       }
 
-      let bukti = null;
+      // Bukti menyusul lewat antrean, jadi formulir tidak menunggu unggahan.
       if (pickedFile && saveRes.ids?.length) {
-        try {
-          const base64 = await readFileAsBase64(pickedFile);
-          const upRes = await apiRequest('absensi.uploadBukti', {
-            absensi_ids: saveRes.ids,
-            nama: pickedFile.name,
-            content_base64: base64
-          });
-          bukti = upRes.bukti;
-          if (upRes.warning) {
-            warnings.push(upRes.warning);
-          }
-        } catch (upErr) {
-          warnings.push(`Rencana tersimpan, tetapi file bukti gagal diunggah: ${upErr.message}`);
-        }
+        antrean.tambah({
+          action: 'absensi.uploadBukti',
+          data: { absensi_ids: saveRes.ids },
+          files: [pickedFile],
+          tempat: { teks: `Absensi ${activeMember.nama}, ${formatTanggal(tanggalMulai)}`, ke: '/absensi' }
+        });
       }
 
       setKeterangan('');
@@ -252,7 +244,7 @@ export default function RencanaSayaTab({
       onSaved({
         type: warnings.length ? 'warning' : 'success',
         message: warnings.length ? `${defaultMsg} ${warnings.join(' ')}` : defaultMsg
-      }, (lama, bulanTampil) => gabungItems(lama, saveRes.items || [], bulanTampil, bukti));
+      }, (lama, bulanTampil) => gabungItems(lama, saveRes.items || [], bulanTampil));
     } catch (err) {
       setFormError(err.message || 'Gagal menyimpan rencana kehadiran.');
     } finally {
