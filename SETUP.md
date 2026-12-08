@@ -405,3 +405,358 @@ Setelah menekan Simpan, formulir langsung tertutup dan file dikirim menyusul. Pr
 3. Untuk bukti absensi: buka tanggal yang disebut di kotak merah, pilih file bukti, lalu simpan.
 4. Cara mengetes: catat surat dengan 1 file besar, pindah ke menu Beranda, tunggu tulisan **1 file selesai diunggah**, lalu buka surat itu dan cek filenya ada.
 
+
+---
+
+# Pindah ke Supabase
+
+Sedang dikerjakan di cabang `pindah-supabase`. Situs yang tayang **belum berubah**.
+Rancangan: `docs/RENCANA-PINDAH-SUPABASE.md`.
+
+## A. Pengaturan di dashboard (Anda sendiri yang mengklik)
+
+Dikerjakan dua kali: sekarang untuk proyek uji `bangkom-uji-coba`, nanti untuk proyek asli.
+Jangan menyalin *client secret* atau kunci rahasia ke chat, file proyek, atau repo.
+
+### A1. Ambil Client Secret Google
+
+1. Masuk Google Cloud Console dengan akun bangkom, pilih project `aplikasi-bangkom-517010`.
+2. Buka **Google Auth Platform → Clients**.
+3. Klik client web yang Client ID-nya sama dengan yang ada di `frontend/src/config.js`.
+4. Di bagian **Client secrets**, klik **Add secret**, lalu salin nilainya.
+   Nilai hanya ditampilkan sekali; langsung tempel di langkah A2.
+
+### A2. Nyalakan login Google di Supabase
+
+1. Buka https://supabase.com/dashboard, pilih proyeknya.
+2. Menu **Authentication → Sign In / Providers → Google**, nyalakan.
+3. **Client IDs**: tempel Client ID dari `frontend/src/config.js`.
+4. **Client Secret**: tempel nilai dari A1.
+5. **Skip nonce checks**: biarkan **mati**.
+6. Klik **Save**.
+
+### A3. Matikan login email
+
+1. Masih di **Sign In / Providers**, buka **Email**, matikan **Enable Email provider**, **Save**.
+2. Pengaturan **Allow new users to sign up** biarkan **menyala** (penyaringnya langkah A4).
+
+### A4. Pasang penjaga pendaftaran
+
+1. Menu **Authentication → Hooks** (Auth Hooks) → **Add hook** → **Before User Created**.
+2. Jenis: **Postgres**. Schema: `public`. Function: `hook_sebelum_user_dibuat`.
+3. Nyalakan, lalu **Create hook**.
+
+Hasilnya: akun Supabase hanya bisa dibuat untuk email yang terdaftar sebagai anggota aktif.
+
+### A5. Amankan akun dan bersihkan sisa uji
+
+1. Klik foto profil dashboard → **Account preferences → Security**, aktifkan verifikasi dua langkah (MFA).
+2. Khusus proyek uji: menu **Edge Functions → uji-kecepatan → Delete function**.
+
+## B. Menjalankan tes di laptop
+
+Sekali saja:
+
+```powershell
+npm install
+```
+
+```powershell
+npm install --prefix frontend
+```
+
+Setiap mau mengecek:
+
+```powershell
+npm test
+```
+
+## C. Apps Script berkas (urusan file Drive)
+
+Apps Script ini hanya mengunggah file, mengatur akses folder, dan memindahkan file ke Arsip.
+Proyek ujinya **terpisah** dari Apps Script yang sedang tayang, dan memakai folder Drive
+tersendiri: **Aplikasi Bangkom - Uji Coba**. Folder asli tidak disentuh.
+
+### C1. Buat proyek dan kirim kode (dikerjakan Claude setelah Anda izinkan)
+
+`clasp` harus sedang login dengan akun bangkom.
+
+```powershell
+cd "C:\Users\stefa\Desktop\Aplikasi Bangkom\berkas"
+```
+
+```powershell
+clasp create --type webapp --title "Aplikasi Bangkom Berkas - Uji"
+```
+
+Perintah di atas bisa menimpa `appsscript.json`. Kembalikan dulu, baru kirim:
+
+```powershell
+git checkout -- appsscript.json
+```
+
+```powershell
+clasp push --force
+```
+
+### C2. Isi Script Properties (Anda sendiri)
+
+1. Buka https://script.google.com dengan akun bangkom, pilih **Aplikasi Bangkom Berkas - Uji**.
+2. Klik ikon roda gigi **Project Settings** → bagian **Script Properties** → **Add script property**.
+3. Tambahkan tiga baris:
+
+| Property | Isi |
+|---|---|
+| `SUPABASE_URL` | `https://bmgnrpvehrxnsjyspgzz.supabase.co` |
+| `SUPABASE_PUBLISHABLE_KEY` | Supabase → **Project Settings → API Keys** → **Publishable key** |
+| `SUPABASE_SECRET_KEY` | Halaman yang sama → **Secret keys** (diawali `sb_secret_`) |
+
+4. Klik **Save script properties**.
+
+Kunci rahasia (`sb_secret_...`) hanya ditempel di sini. Jangan di chat, file proyek, atau repo.
+Jangan membuat `ROOT_FOLDER_ID` sendiri; langkah C3 yang mengisinya.
+
+### C3. Siapkan folder dan jadwal (Anda sendiri)
+
+1. Klik ikon **Editor** (`< >`), buka file `Drive.gs`.
+2. Di bagian atas, pilih fungsi **siapkanUjiCoba** → klik **Run**.
+3. Muncul permintaan izin: pilih akun bangkom, lalu setujui.
+4. Buka file `Rapikan.gs`, pilih fungsi **pasangPemicu** → **Run**.
+5. Cek Drive akun bangkom: ada folder **Aplikasi Bangkom - Uji Coba** berisi subfolder.
+
+### C4. Terbitkan sebagai Web App (dikerjakan Claude)
+
+```powershell
+clasp create-deployment --description "uji"
+```
+
+Alamat `https://script.google.com/macros/s/<ID>/exec` lalu diisikan ke `BERKAS_URL`
+di `frontend/src/config.js`.
+
+### Yang perlu diketahui
+
+- Akses folder bersama dan file bukti **diatur aplikasi**. Orang yang Anda tambahkan manual di Drive
+  (di luar daftar anggota aktif) akan dicabut lagi paling lambat satu jam kemudian.
+- File yang dihapus di aplikasi pindah ke **Arsip** paling lambat satu jam kemudian, tidak dihapus permanen.
+
+## D. Cadangan dan pemulihan
+
+Bagian ini menjelaskan cara kerja cadangan otomatis data aplikasi, cara memulihkan data jika suatu saat diperlukan, dan cara mengaktifkan kembali layanan Supabase apabila sempat dijeda.
+
+### 1. Apa yang dicadangkan dan di mana letaknya?
+- **Isi cadangan:** Seluruh data di database Supabase (daftar anggota, persuratan, disposisi, tindak lanjut, komentar, absensi, saldo cuti, hari libur, pengaturan, log aktivitas, dan daftar catatan file Drive). Data sesi login sementara tidak ikut dicadangkan karena pengguna cukup masuk ulang.
+- **Lokasi penyimpanan:** Di Google Drive milik akun pengelola, di dalam **Folder Utama Aplikasi** → subfolder **`Cadangan`**.
+- **Format nama file:** `cadangan-YYYY-MM-DD.json` (contoh: `cadangan-2026-12-08.json`), dibuat otomatis setiap hari pukul **01.00 WIB**.
+- **Pembersihan otomatis:** File cadangan yang berumur lebih dari **30 hari** otomatis dipindahkan ke Sampah Google Drive agar penyimpanan tidak penuh.
+- **Keamanan:** Folder `Cadangan` wajib bersifat **Privat (Hanya pemilik)**. Jika folder tersebut terdeteksi dibagikan ke orang lain, proses cadangan otomatis berhenti dan mencatat peringatan demi menjaga kerahasiaan data.
+
+### 2. Mengaktifkan pemicu otomatis (sekali saja saat pemasangan)
+1. Buka proyek **Apps Script** untuk berkas Drive.
+2. Di bilah atas editor, pilih fungsi **`pasangPemicu`**, lalu klik tombol **Jalankan (Run)**.
+3. Pastikan di menu **Pemicu (Triggers / ikon jam)** sebelah kiri muncul dua jadwal:
+   - `rapikanTiapJam` (setiap 1 jam)
+   - `cadanganHarian` (setiap hari pukul 01.00–02.00 WIB)
+
+### 3. Cara memindahkan data pertama kali dari Spreadsheet lama
+1. Pastikan database Supabase baru masih **kosong** (belum ada baris di tabel `bk.anggota`).
+2. Buka **Apps Script** → **Setelan Proyek (Project Settings)** → **Properti Skrip (Script Properties)**, lalu tambahkan properti:
+   - `SPREADSHEET_ID`: isi dengan ID file Google Spreadsheet lama.
+3. Kembali ke **Editor**, pilih fungsi **`pindahkanDariSpreadsheet`**, lalu klik **Jalankan**.
+4. Lihat bagian **Log Eksekusi** di bawah untuk memastikan jumlah baris dari setiap sheet berhasil masuk ke database. (Skrip ini hanya membaca Spreadsheet dan tidak mengubah data lama Anda).
+
+### 4. Cara memulihkan data dari file cadangan ke database kosong
+Pemulihan hanya dapat dilakukan ke database yang **belum berisi data anggota** agar tidak menimpa data yang sedang berjalan.
+
+1. Siapkan database Supabase baru yang kosong dan jalankan seluruh file migrasi SQL (`0001` sampai `0009`).
+   Isi Script Properties `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` dan
+   `frontend/src/config.js` dengan milik database baru, lalu ulangi pengaturan dashboard (bagian A).
+   Minta bantuan Claude untuk langkah ini.
+2. Buka folder **`Cadangan`** di Google Drive, klik kanan pada file `cadangan-YYYY-MM-DD.json` yang ingin dipulihkan → **Bagikan** → **Salin link**.
+3. Ambil **ID File** dari link tersebut (bagian acak di antara `/d/` dan `/view`, contoh: `1AbCdEfGhIjKlMnOpQrStUvWxYz`).
+4. Buka proyek **Apps Script**, lalu di salah satu file (atau buat fungsi sementara) panggil:
+   ```javascript
+   function jalankanPemulihan() {
+     pulihkanDariFile('TEMPEL_ID_FILE_CADANGAN_DI_SINI');
+   }
+   ```
+5. Pilih **`jalankanPemulihan`** di bilah atas lalu klik **Jalankan**.
+6. Periksa **Log Eksekusi** untuk melihat ringkasan jumlah data yang berhasil dipulihkan. Setelah selesai, jalankan **`sinkronAkses`** agar hak akses folder dan file di Google Drive kembali selaras dengan database.
+
+### 5. Cara menghidupkan kembali proyek Supabase yang dijeda (Paused)
+Pada paket gratis Supabase, proyek akan otomatis dijeda (*paused*) apabila tidak ada aktivitas selama 7 hari berturut-turut. Karena aplikasi ini memiliki jadwal otomatis setiap jam (`rapikanTiapJam`) dan setiap hari (`cadanganHarian`), proyek seharusnya tetap aktif. Namun jika suatu saat proyek sempat dijeda:
+
+1. Buka [https://supabase.com/dashboard](https://supabase.com/dashboard) dan masuk dengan akun pengelola.
+2. Pilih proyek **Aplikasi Bangkom**.
+3. Jika muncul status **Project is paused**, klik tombol hijau **Restore project** (atau **Unpause**).
+4. Tunggu sekitar **1–2 menit** hingga status proyek berubah menjadi **Active / Healthy**. Tidak ada data yang hilang saat proyek dijeda.
+5. Setelah aktif kembali, buka halaman aplikasi di browser dan muat ulang (*refresh*) untuk memastikan aplikasi sudah bisa diakses normal.
+
+## E. Email pemberitahuan
+
+Yang dikirim dari akun bangkom: disposisi baru, komentar/laporan baru, serta pengingat tenggat
+(3 hari dan 1 hari sebelumnya, hari pertama terlambat, lalu tiap Senin). Beberapa pemberitahuan
+untuk satu orang digabung jadi satu email. Pengingat agenda menyusul bersama fitur Agenda.
+
+**Perhatian:** setelah langkah E3, email sungguhan terkirim ke alamat anggota yang ada di database.
+Di uji coba, pastikan daftar anggotanya hanya berisi alamat yang memang boleh menerima email.
+
+### E1. Kirim kode terbaru (dikerjakan Claude setelah Anda izinkan)
+
+```powershell
+cd "C:\Users\stefa\Desktop\Aplikasi Bangkom\berkas"
+```
+
+```powershell
+clasp push --force
+```
+
+### E2. Isi alamat aplikasi (Anda sendiri, boleh dilewati)
+
+1. Buka https://script.google.com dengan akun bangkom, pilih proyek berkas.
+2. **Project Settings** → **Script Properties** → **Add script property**.
+3. Property `APP_URL`, isinya alamat aplikasi (alamat GitHub Pages), lalu **Save script properties**.
+
+Tanpa `APP_URL`, email tetap terkirim tetapi tidak berisi tautan.
+
+### E3. Beri izin dan pasang jadwal (Anda sendiri)
+
+1. Klik ikon **Editor** (`< >`), buka file `Rapikan.gs`.
+2. Pilih fungsi **pasangPemicu** → **Run**.
+3. Muncul permintaan izin baru (mengirim email): pilih akun bangkom, lalu setujui.
+4. Klik ikon jam **Triggers**: harus ada empat jadwal, termasuk `kirimEmailTertunda`
+   (tiap 10 menit) dan `pengingatPagi` (sekitar pukul 07.00).
+
+### E4. Cara mengetes
+
+1. Dari akun anggota kedua, beri komentar pada surat yang Anda catat.
+2. Tunggu paling lama 10 menit, lalu cek kotak masuk Anda (juga folder spam).
+3. Di menu **Profil**, matikan **Komentar dan laporan**, ulangi: email tidak datang,
+   tetapi pemberitahuan di aplikasi tetap muncul.
+
+### Batas yang perlu diketahui
+
+- Akun Gmail biasa bisa mengirim sekitar 100 penerima per hari; 5 disisakan untuk pengingat pagi.
+- Email yang gagal tidak diulang otomatis (supaya tidak ada yang menerima dua kali).
+  Pemberitahuannya tetap ada di aplikasi.
+- Pemberitahuan yang lebih dari 3 hari belum terkirim tidak dikirim lagi.
+
+## F. Agenda & Notulen
+
+Isi fitur: daftar dan kalender kegiatan, peserta, tautan surat undangan, notulen (satu per kegiatan),
+unggah file dan foto, pengingat email H-1 untuk peserta, serta tombol **Isi Dinas Luar**.
+Agenda ikut dalam cadangan harian.
+
+### F1. Perbarui Apps Script (dikerjakan Claude setelah Anda izinkan)
+
+Unggah file notulen baru bisa dipakai setelah kode berkas dikirim dan Web App diperbarui.
+
+```powershell
+cd "C:\Users\stefa\Desktop\Aplikasi Bangkom\berkas"
+```
+
+```powershell
+clasp push --force
+```
+
+```powershell
+clasp update-deployment ID_DEPLOYMENT_UJI --description "agenda"
+```
+
+`ID_DEPLOYMENT_UJI` dilihat dengan `clasp list-deployments` (yang bertanda versi angka, bukan `@HEAD`).
+Tidak perlu izin baru dan tidak perlu menjalankan `pasangPemicu` lagi.
+
+### F2. Cara mengetes
+
+1. Menu **Agenda & Notulen** → **Tambah kegiatan**, tanggal besok, centang diri sendiri sebagai peserta
+   dan **Kegiatan di luar kantor**. Setelah disimpan, muncul tawaran mengisi **Dinas Luar**.
+2. Cek menu **Absensi**: tanggal itu berstatus Dinas Luar.
+3. Di halaman kegiatan: tulis notulen, unggah satu PDF dan satu foto, lalu buka pratinjaunya.
+4. Hapus salah satu file: paling lama satu jam kemudian file itu pindah ke folder **Arsip** di Drive.
+5. Besok paginya (sekitar pukul 07.00) peserta menerima pengingat. Untuk mengetes tanpa menunggu,
+   buat kegiatan bertanggal besok lalu jalankan fungsi `pengingatPagi` di Apps Script (`Email.gs`).
+
+## G. Dokumen, Regulasi, Kontak, Pencarian, Pengaturan, dan HP
+
+### G1. Perbarui database (dikerjakan Claude di proyek uji coba)
+
+File `supabase/migrations/0014_pustaka.sql` dijalankan sekali, setelah 0001 sampai 0013.
+
+### G2. Perbarui Apps Script (dikerjakan Claude setelah Anda izinkan)
+
+Dibutuhkan untuk unggah file dokumen dan regulasi, unggah notulen, serta mengembalikan file milik data
+yang dipulihkan. Perintahnya sama dengan **F1**; cukup sekali untuk F dan G.
+
+### G3. Cara mengetes
+
+1. **Bank Dokumen** → **Tambah dokumen** → simpan → **Upload versi baru**. Unggah file kedua:
+   file pertama tetap ada sebagai Versi 1.
+2. **Pustaka Regulasi**: tambah satu regulasi berstatus **Diganti**, isi "Diganti oleh", lalu saring
+   menurut tahun dan status.
+3. **Buku Kontak**: tambah kontak dengan nomor HP dan email, lalu tekan tombol telepon, WhatsApp, dan email dari HP.
+4. Kotak **Cari di semua data**: ketik sebagian judul data di atas.
+5. Akun admin → **Pengaturan**: tambah satu kategori, simpan, lalu pastikan muncul di form.
+6. Hapus satu data, lalu pulihkan di **Pengaturan → Data terhapus**. File kembali bisa dibuka paling
+   lama satu jam kemudian (tersimpan di folder `Bank Dokumen & Template/Dipulihkan`).
+7. Akun anggota biasa: menu Pengaturan dan Log Aktivitas tidak boleh terlihat.
+
+### G4. Memasang di HP (setelah aplikasi terbit di alamat https)
+
+- **Android (Chrome):** buka aplikasi → menu titik tiga → **Instal aplikasi**.
+- **iPhone (Safari):** buka aplikasi → tombol **Bagikan** → **Tambah ke Layar Utama**.
+
+Tanpa internet, aplikasi tetap terbuka dan menampilkan **Anda sedang offline**; data tidak bisa dimuat
+atau disimpan sampai tersambung lagi.
+
+### Batas yang perlu diketahui
+
+- Ukuran file dibatasi 1 sampai 25 MB karena Apps Script menerima file sebagai teks.
+- Penomoran agenda surat tetap diisi manual.
+- Pencarian menampilkan paling banyak 10 hasil per jenis dan tidak membaca isi file.
+- iPhone menampilkan layar kosong sebentar saat aplikasi dibuka (tidak ada gambar pembuka khusus).
+
+## H. Arsip, Pemulihan, dan Pratinjau File
+
+- File yang dihapus dari aplikasi **tidak dihapus permanen**. Paling lama satu jam kemudian file itu pindah
+  ke folder **Arsip** di Drive dan akses anggota ke file itu dicabut.
+- Saat admin memulihkan datanya, file kembali ke **folder asalnya** (juga paling lama satu jam).
+  Kalau folder asalnya sudah tidak ada, file masuk `Bank Dokumen & Template/Dipulihkan`.
+- PDF, gambar, Word, Excel, dan PowerPoint bisa dilihat langsung di aplikasi.
+- Perubahan database: migrasi `supabase/migrations/0015_folder_asal.sql` (sudah dipasang di proyek uji coba).
+
+### H1. Cara mengetes pemulihan
+
+1. Di **Bank Dokumen**, buat dokumen berjudul `[TES] Arsip` dan unggah satu file.
+2. Hapus dokumen itu. Setelah paling lama satu jam, cek Drive: file ada di folder **Arsip**.
+3. Pulihkan dokumen itu lewat menu admin **Pengaturan**. Setelah paling lama satu jam,
+   file kembali ke folder tempat ia berada sebelum dihapus.
+
+Tidak mau menunggu: di editor Apps Script, jalankan fungsi `rapikanTiapJam` (`Rapikan.gs`).
+
+## I. Produksi (dipindah 9 Desember 2026)
+
+| Bagian | Tempat |
+|---|---|
+| Tampilan | GitHub Pages, terbit otomatis setiap ada push ke `main` |
+| Data | Supabase proyek `bangkom` (`ciqmnybglgmktmmhpitl`), Singapura |
+| File dan cadangan harian | Google Drive akun bangkom |
+| Layanan file, email, jadwal | Apps Script "Aplikasi Bangkom Backend", kode dari folder `berkas/` |
+| Proyek uji coba | Supabase `bangkom-uji-coba` dan Apps Script "Aplikasi Bangkom Berkas - Uji" |
+
+- **Mengirim kode `berkas/` ke produksi:** `berkas/.clasp.json` sehari-hari menunjuk proyek uji.
+  Salin dulu `.clasp.asli.json` ke `.clasp.json`, `clasp push --force`, lalu
+  `clasp update-deployment` pada deployment "berkas supabase", dan kembalikan dari `.clasp.uji.json`.
+- **Perubahan database:** jalankan file migrasi baru di uji coba dulu, baru di produksi.
+- **Data terhapus:** admin memulihkannya dari menu **Pengaturan**.
+- **Cadangan:** setiap pukul 01.00 di folder `Cadangan` (lihat bagian D).
+
+### I1. Jalan mundur ke versi lama
+
+Situs lama (data di Spreadsheet) tidak dihapus. Kalau versi baru bermasalah:
+
+```powershell
+git switch main; git revert -m 1 HEAD; git push origin main
+```
+
+Perintah itu berlaku selama commit teratas di `main` masih commit penggabungan versi baru.
+Data yang diisi sesudah pindah **tidak** ikut kembali ke Spreadsheet. Matikan juga pemicu di
+Apps Script supaya tidak ada email dari versi baru.

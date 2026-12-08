@@ -100,7 +100,8 @@ export function readFileAsBase64(file) {
 
 export function isPreviewableMime(mime) {
   const m = String(mime || '').toLowerCase();
-  return m === 'application/pdf' || m.startsWith('image/');
+  // Penampil Drive juga bisa menampilkan Word, Excel, dan PowerPoint.
+  return m === 'application/pdf' || m.startsWith('image/') || /msword|ms-excel|ms-powerpoint|officedocument/.test(m);
 }
 
 export function getDrivePreviewUrl(fileId) {

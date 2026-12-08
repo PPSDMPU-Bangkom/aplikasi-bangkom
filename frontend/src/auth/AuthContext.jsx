@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { apiRequest, getStoredSession, setStoredSession } from '../api/client.js';
+import { apiRequest, ApiError } from '../api/client.js';
+import { supabase } from '../api/supabase.js';
 
 const AuthContext = createContext(null);
 
@@ -9,8 +10,8 @@ export function AuthProvider({ children }) {
   const [authError, setAuthError] = useState('');
 
   const checkSession = useCallback(async () => {
-    const token = getStoredSession();
-    if (!token) {
+    const { data: tersimpan } = await supabase.auth.getSession();
+    if (!tersimpan.session) {
       setUser(null);
       setChecking(false);
       return;
@@ -42,16 +43,26 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener('bangkom:sesi-berakhir', handleSessionEnd);
   }, []);
 
-  const loginWithGoogle = useCallback(async (idToken) => {
+  // Token Google ditukar jadi sesi Supabase, lalu database memeriksa keanggotaan.
+  const loginWithGoogle = useCallback(async (credential, nonce) => {
     setAuthError('');
-    const data = await apiRequest('auth.login', { idToken }, { skipSession: true });
-    setStoredSession(data.session);
-    setUser(data.user);
-    return data.user;
+    const { error } = await supabase.auth.signInWithIdToken({ provider: 'google', token: credential, nonce });
+    if (error) {
+      throw new ApiError('UNAUTHORIZED', error.message);
+    }
+    try {
+      const data = await apiRequest('auth.login');
+      setUser(data.user);
+      return data.user;
+    } catch (err) {
+      await supabase.auth.signOut({ scope: 'local' });
+      throw err;
+    }
   }, []);
 
   const logout = useCallback(() => {
-    setStoredSession('');
+    // Hanya perangkat ini yang keluar.
+    supabase.auth.signOut({ scope: 'local' });
     setUser(null);
     setAuthError('');
     if (window.google?.accounts?.id) {
@@ -68,6 +79,7 @@ export function AuthProvider({ children }) {
         setAuthError,
         loginWithGoogle,
         logout,
+        perbaruiUser: setUser,
         refreshUser: checkSession
       }}
     >

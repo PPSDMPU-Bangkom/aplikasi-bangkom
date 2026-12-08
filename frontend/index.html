@@ -2,8 +2,23 @@
 <html lang="id">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Aplikasi Bangkom</title>
+    <meta name="theme-color" content="#f4f5f8" />
+    <!-- Pasang tema sebelum halaman tampil supaya tidak berkedip terang lalu gelap -->
+    <script>
+      (function () {
+        var t = null;
+        try { t = localStorage.getItem('tema'); } catch (e) {}
+        if (t !== 'dark' && t !== 'light') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = t;
+        if (t === 'dark') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0f1013');
+      })();
+    </script>
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" type="image/png" href="./ikon/logo-pusbang-64.png" />
+    <link rel="apple-touch-icon" href="./ikon/ikon-180.png" />
+    <meta name="apple-mobile-web-app-title" content="Bangkom" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
   </head>
   <body>

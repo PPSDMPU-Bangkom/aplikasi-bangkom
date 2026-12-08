@@ -10,3 +10,10 @@ dari-gemini/
 .env
 .env.local
 .DS_Store
+
+# Halaman uji coba sementara (tidak ditayangkan)
+uji-coba/
+.clasp.*.json
+
+# Hasil audit berisi daftar kelemahan: jangan ikut ke repo publik
+docs/audit/

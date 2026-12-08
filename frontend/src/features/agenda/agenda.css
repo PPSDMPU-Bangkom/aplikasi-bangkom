@@ -1,0 +1,45 @@
+/* Halaman Agenda. Warna dan jarak memakai token dari index.css. */
+.agenda-bulan { flex-wrap: wrap; gap: var(--sp-3); }
+.agenda-bulan-nav { display: flex; align-items: center; gap: var(--sp-3); }
+.agenda-bulan-nav .panel-title { min-width: 11ch; text-align: center; text-transform: capitalize; }
+.agenda-jam { display: block; }
+.agenda-tempat { max-width: 22ch; overflow-wrap: anywhere; }
+
+.agenda-kalender-gulir { overflow-x: auto; }
+.agenda-kalender { width: 100%; min-width: 640px; table-layout: fixed; border-collapse: collapse; }
+.agenda-kalender th { padding: var(--sp-2); font-size: 12px; font-weight: 600; color: var(--text-muted); text-align: left; }
+.agenda-kalender td { height: 92px; padding: var(--sp-2); vertical-align: top; border: 1px solid var(--border); }
+.agenda-tgl { display: block; margin-bottom: 4px; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+.agenda-kalender .hari-ini .agenda-tgl { color: var(--accent-text); font-weight: 700; }
+.agenda-kalender .hari-ini { background: var(--accent-soft); }
+.agenda-chip {
+  display: block;
+  margin-bottom: 4px;
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--text-primary);
+  font-size: 12px;
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.agenda-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (hover: hover) {
+  .agenda-chip:hover { background: color-mix(in srgb, var(--accent) 22%, var(--bg-surface)); }
+}
+
+.agenda-info { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: var(--sp-2) var(--sp-4); margin: 0; }
+.agenda-info dt { color: var(--text-muted); }
+.agenda-info dd { margin: 0; overflow-wrap: anywhere; }
+.agenda-teks { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 75ch; }
+.agenda-notulen-input { width: 100%; resize: vertical; }
+.agenda-aksi { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-2); }
+.agenda-subjudul { margin: var(--sp-3) 0 var(--sp-2); font-size: 13px; font-weight: 600; }
+.agenda-fieldset { border: 0; margin: var(--sp-3) 0; padding: 0; min-width: 0; }
+
+@media (max-width: 600px) {
+  .agenda-info { grid-template-columns: 1fr; gap: 2px; }
+  .agenda-info dd { margin-bottom: var(--sp-2); }
+}
