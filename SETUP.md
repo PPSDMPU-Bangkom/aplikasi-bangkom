@@ -731,3 +731,32 @@ atau disimpan sampai tersambung lagi.
    file kembali ke folder tempat ia berada sebelum dihapus.
 
 Tidak mau menunggu: di editor Apps Script, jalankan fungsi `rapikanTiapJam` (`Rapikan.gs`).
+
+## I. Produksi (dipindah 9 Desember 2026)
+
+| Bagian | Tempat |
+|---|---|
+| Tampilan | GitHub Pages, terbit otomatis setiap ada push ke `main` |
+| Data | Supabase proyek `bangkom` (`ciqmnybglgmktmmhpitl`), Singapura |
+| File dan cadangan harian | Google Drive akun bangkom |
+| Layanan file, email, jadwal | Apps Script "Aplikasi Bangkom Backend", kode dari folder `berkas/` |
+| Proyek uji coba | Supabase `bangkom-uji-coba` dan Apps Script "Aplikasi Bangkom Berkas - Uji" |
+
+- **Mengirim kode `berkas/` ke produksi:** `berkas/.clasp.json` sehari-hari menunjuk proyek uji.
+  Salin dulu `.clasp.asli.json` ke `.clasp.json`, `clasp push --force`, lalu
+  `clasp update-deployment` pada deployment "berkas supabase", dan kembalikan dari `.clasp.uji.json`.
+- **Perubahan database:** jalankan file migrasi baru di uji coba dulu, baru di produksi.
+- **Data terhapus:** admin memulihkannya dari menu **Pengaturan**.
+- **Cadangan:** setiap pukul 01.00 di folder `Cadangan` (lihat bagian D).
+
+### I1. Jalan mundur ke versi lama
+
+Situs lama (data di Spreadsheet) tidak dihapus. Kalau versi baru bermasalah:
+
+```powershell
+git switch main; git revert -m 1 HEAD; git push origin main
+```
+
+Perintah itu berlaku selama commit teratas di `main` masih commit penggabungan versi baru.
+Data yang diisi sesudah pindah **tidak** ikut kembali ke Spreadsheet. Matikan juga pemicu di
+Apps Script supaya tidak ada email dari versi baru.
