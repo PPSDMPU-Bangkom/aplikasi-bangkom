@@ -713,3 +713,21 @@ atau disimpan sampai tersambung lagi.
 - Penomoran agenda surat tetap diisi manual.
 - Pencarian menampilkan paling banyak 10 hasil per jenis dan tidak membaca isi file.
 - iPhone menampilkan layar kosong sebentar saat aplikasi dibuka (tidak ada gambar pembuka khusus).
+
+## H. Arsip, Pemulihan, dan Pratinjau File
+
+- File yang dihapus dari aplikasi **tidak dihapus permanen**. Paling lama satu jam kemudian file itu pindah
+  ke folder **Arsip** di Drive dan akses anggota ke file itu dicabut.
+- Saat admin memulihkan datanya, file kembali ke **folder asalnya** (juga paling lama satu jam).
+  Kalau folder asalnya sudah tidak ada, file masuk `Bank Dokumen & Template/Dipulihkan`.
+- PDF, gambar, Word, Excel, dan PowerPoint bisa dilihat langsung di aplikasi.
+- Perubahan database: migrasi `supabase/migrations/0015_folder_asal.sql` (sudah dipasang di proyek uji coba).
+
+### H1. Cara mengetes pemulihan
+
+1. Di **Bank Dokumen**, buat dokumen berjudul `[TES] Arsip` dan unggah satu file.
+2. Hapus dokumen itu. Setelah paling lama satu jam, cek Drive: file ada di folder **Arsip**.
+3. Pulihkan dokumen itu lewat menu admin **Pengaturan**. Setelah paling lama satu jam,
+   file kembali ke folder tempat ia berada sebelum dihapus.
+
+Tidak mau menunggu: di editor Apps Script, jalankan fungsi `rapikanTiapJam` (`Rapikan.gs`).

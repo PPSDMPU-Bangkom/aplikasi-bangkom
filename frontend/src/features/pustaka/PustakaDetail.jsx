@@ -157,8 +157,10 @@ export default function PustakaDetail({ item, maxMb, onBack, onEdit, onChanged, 
         open={Boolean(tanya)}
         title={tanya === 'hapus' ? `Hapus ${cfg.benda} ini?` : 'Hapus file ini?'}
         message={tanya === 'hapus'
-          ? `"${item.judul}" dipindah ke arsip dan masih bisa dipulihkan admin.`
-          : `"${tanya?.nama}" dipindah ke folder Arsip.`}
+          ? (files.length
+            ? `"${item.judul}" dihapus dan ${files.length} file-nya dipindah ke folder Arsip di Drive. Admin masih bisa memulihkannya.`
+            : `"${item.judul}" dihapus dari daftar. Admin masih bisa memulihkannya.`)
+          : `"${tanya?.nama}" dipindah ke folder Arsip di Drive.`}
         confirmLabel="Hapus"
         confirmVariant="danger"
         loading={sibuk}

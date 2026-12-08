@@ -87,33 +87,50 @@ function samakanViewer(item, seharusnya, gagal) {
 
 function rapikanArsip() {
   var selesai = [];
+  var asal = {};
   var tugas = rpcServer('berkas_tugas', {});
   tugas.arsip.forEach(function (berkas) {
     var hasil = moveFileToArchive(berkas.drive_file_id, true);
     if (hasil.ok) {
       selesai.push(berkas.drive_file_id);
+      if (hasil.asal) {
+        asal[berkas.drive_file_id] = hasil.asal;
+      }
     } else {
       console.error(hasil.warning + ' (' + berkas.drive_file_id + ')');
     }
   });
   var kembali = pulihkanDariArsip(tugas.kembali || []);
   if (selesai.length || kembali.length) {
-    rpcServer('berkas_tandai_arsip', { ids: selesai, kembali: kembali });
+    rpcServer('berkas_tandai_arsip', { ids: selesai, kembali: kembali, asal: asal });
   }
   return { jumlah: selesai.length };
 }
 
-// File milik data yang dipulihkan admin dipindah ke folder bersama supaya bisa dibuka lagi.
+// File milik data yang dipulihkan admin dikembalikan ke folder asalnya supaya bisa dibuka lagi.
+// Folder asal tidak tercatat atau sudah hilang: masuk "Bank Dokumen & Template/Dipulihkan".
 function pulihkanDariArsip(daftar) {
   var selesai = [];
   if (!daftar.length) {
     return selesai;
   }
-  var induk = getOrCreateChildFolder(ambilFolderUtama(), 'Bank Dokumen & Template');
-  var tujuan = getOrCreateChildFolder(induk, 'Dipulihkan');
+  function folderTujuan(id) {
+    if (id) {
+      try {
+        var asal = DriveApp.getFolderById(id);
+        if (!asal.isTrashed()) {
+          return asal;
+        }
+      } catch (e) {
+        console.error('Folder asal tidak ditemukan: ' + id);
+      }
+    }
+    var induk = getOrCreateChildFolder(ambilFolderUtama(), 'Bank Dokumen & Template');
+    return getOrCreateChildFolder(induk, 'Dipulihkan');
+  }
   daftar.forEach(function (berkas) {
     try {
-      DriveApp.getFileById(berkas.drive_file_id).moveTo(tujuan);
+      DriveApp.getFileById(berkas.drive_file_id).moveTo(folderTujuan(berkas.folder_asal));
       selesai.push(berkas.drive_file_id);
     } catch (e) {
       console.error('File gagal dipulihkan: ' + e.message + ' (' + berkas.drive_file_id + ')');

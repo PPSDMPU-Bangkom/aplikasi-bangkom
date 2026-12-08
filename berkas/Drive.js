@@ -436,14 +436,23 @@ function moveFileToArchive(driveFileId, revokeViewers) {
     var root = ambilFolderUtama();
     var archiveFolder = getOrCreateChildFolder(root, ARCHIVE_FOLDER_NAME);
     var file = DriveApp.getFileById(driveFileId);
+    var asal = '';
     if (!file.isTrashed()) {
+      // Folder asal dicatat supaya pemulihan bisa mengembalikan file ke tempatnya.
+      var induk = file.getParents();
+      if (induk.hasNext()) {
+        var folderLama = induk.next();
+        if (folderLama.getId() !== archiveFolder.getId()) {
+          asal = folderLama.getId();
+        }
+      }
       // Pindah dulu: akses warisan dari folder bersama baru hilang setelah file keluar.
       file.moveTo(archiveFolder);
       if (revokeViewers) {
         revokeDriveItemAccess(file);
       }
     }
-    return { ok: true, warning: '' };
+    return { ok: true, warning: '', asal: asal };
   } catch (e) {
     return {
       ok: false,

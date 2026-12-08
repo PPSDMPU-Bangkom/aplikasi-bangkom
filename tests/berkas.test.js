@@ -32,6 +32,7 @@ function driveTiruan() {
       getSharingAccess: () => item.akses,
       setSharing: (akses) => { item.akses = akses; },
       isTrashed: () => item.sampah,
+      getParents: () => iter(item.induk ? [item.induk] : []),
       moveTo: (tujuan) => {
         item.induk.anak.splice(item.induk.anak.indexOf(item), 1);
         item.induk = tujuan;
@@ -248,7 +249,7 @@ test('rapikan arsip memindah file terdaftar lalu menandainya', () => {
   assert.equal(aktif.induk.nama, 'Arsip');
   assert.equal(aktif.viewers.size, 0);
   assert.equal(sampah.induk, folder);
-  assert.deepEqual(s.panggilan.at(-1).isi, { ids: [aktif.id, sampah.id], kembali: [] });
+  assert.deepEqual(s.panggilan.at(-1).isi, { ids: [aktif.id, sampah.id], kembali: [], asal: { [aktif.id]: folder.id } });
   assert.match(s.catatan.join(' '), /hilang/);
 });
 
@@ -259,7 +260,35 @@ test('rapikan arsip mengembalikan file milik data yang dipulihkan', () => {
   tugas = { arsip: [], kembali: [{ drive_file_id: file.id }] };
   s.box.rapikanArsip();
   assert.equal(file.induk.nama, 'Dipulihkan');
-  assert.deepEqual(s.panggilan.at(-1).isi, { ids: [], kembali: [file.id] });
+  assert.deepEqual(s.panggilan.at(-1).isi, { ids: [], kembali: [file.id], asal: {} });
+});
+
+test('file yang dipulihkan balik ke folder asalnya; folder asal hilang masuk Dipulihkan', () => {
+  let tugas = {};
+  const s = siap({ jawab: (f) => (f === 'berkas_tugas' ? tugas : {}) });
+  const arsip = s.utama.getFoldersByName('Arsip').next();
+  const asal = s.utama.getFoldersByName('Pustaka Regulasi').next().createFolder('SKKNI');
+  const dibuang = s.utama.createFolder('Lama');
+  dibuang.sampah = true;
+  const [a, b, c] = ['a.pdf', 'b.pdf', 'c.pdf'].map((nama) => arsip.createFile({ nama }));
+  tugas = { arsip: [], kembali: [
+    { drive_file_id: a.id, folder_asal: asal.id },
+    { drive_file_id: b.id, folder_asal: dibuang.id },
+    { drive_file_id: c.id, folder_asal: 'tidak-ada' }
+  ] };
+  s.box.rapikanArsip();
+  assert.equal(a.induk, asal);
+  assert.equal(b.induk.nama, 'Dipulihkan');
+  assert.equal(c.induk.nama, 'Dipulihkan');
+});
+
+test('file yang sudah di Arsip tidak mencatat Arsip sebagai folder asal', () => {
+  let tugas = {};
+  const s = siap({ jawab: (f) => (f === 'berkas_tugas' ? tugas : {}) });
+  const file = s.utama.getFoldersByName('Arsip').next().createFile({ nama: 'a.pdf' });
+  tugas = { arsip: [{ drive_file_id: file.id }] };
+  s.box.rapikanArsip();
+  assert.deepEqual(s.panggilan.at(-1).isi, { ids: [file.id], kembali: [], asal: {} });
 });
 
 test('sinkron akses menambah yang kurang, mencabut yang lebih, tidak menyentuh pemilik', () => {

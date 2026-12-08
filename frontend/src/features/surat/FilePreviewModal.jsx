@@ -83,7 +83,7 @@ export default function FilePreviewModal({ file, onClose }) {
             <FileText size={28} aria-hidden="true" />
             <h3 className="empty-state-title">Pratinjau langsung tidak tersedia</h3>
             <p className="empty-state-desc">
-              Dokumen Word, Excel, atau PowerPoint dapat dibuka langsung di Google Drive atau diunduh.
+              Jenis file ini tidak bisa ditampilkan di sini. Buka di Google Drive atau unduh.
             </p>
             <div style={{ display: 'flex', justifyContent: 'center', gap: '8px' }}>
               <a

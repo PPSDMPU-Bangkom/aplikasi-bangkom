@@ -75,7 +75,7 @@ test('pencarian lintas modul', async () => {
 test('admin memulihkan surat beserta anaknya; file arsip diminta kembali', async () => {
   const db = await siapkan();
   await sebagai(db, 'ani', 'surat_delete', { id: 's-1' });
-  await server(db, 'berkas_tandai_arsip', { ids: ['drv-s'] });
+  await server(db, 'berkas_tandai_arsip', { ids: ['drv-s'], asal: { 'drv-s': 'folder-masuk' } });
   await ditolak(sebagai(db, 'ani', 'sampah_list'), 'FORBIDDEN');
   const { items } = await sebagai(db, 'admin', 'sampah_list');
   assert.deepEqual(items.map((i) => [i.jenis, i.id]), [['surat', 's-1']]);
@@ -85,7 +85,7 @@ test('admin memulihkan surat beserta anaknya; file arsip diminta kembali', async
   const detail = await sebagai(db, 'ani', 'surat_detail', { id: 's-1' });
   assert.equal(detail.komentar.length, 1);
   assert.equal(detail.files.length, 1);
-  assert.deepEqual((await server(db, 'berkas_tugas')).kembali, [{ drive_file_id: 'drv-s' }]);
+  assert.deepEqual((await server(db, 'berkas_tugas')).kembali, [{ drive_file_id: 'drv-s', folder_asal: 'folder-masuk' }]);
   await server(db, 'berkas_tandai_arsip', { kembali: ['drv-s'] });
   assert.deepEqual((await server(db, 'berkas_tugas')).kembali, []);
   await ditolak(sebagai(db, 'admin', 'sampah_pulihkan', { jenis: 'surat', id: 's-1' }), 'NOT_FOUND');
