@@ -16,3 +16,13 @@ export function susunArsip(items) {
       .filter((s) => s.items.length)
   }));
 }
+
+// Satu surat atau kegiatan = satu kelompok, urutan kemunculan dipertahankan (sudah terbaru dulu).
+export function perInduk(items) {
+  const peta = new Map();
+  for (const i of items) {
+    if (!peta.has(i.tautan)) peta.set(i.tautan, { tautan: i.tautan, induk: i.induk, tanggal: i.tanggal, items: [] });
+    peta.get(i.tautan).items.push(i);
+  }
+  return [...peta.values()];
+}

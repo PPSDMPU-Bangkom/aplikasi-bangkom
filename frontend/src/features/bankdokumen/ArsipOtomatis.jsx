@@ -5,7 +5,7 @@ import { apiRequest, dataTerakhir } from '../../api/client.js';
 import { EmptyState, ErrorBanner, SkeletonTable } from '../../components/Feedback.jsx';
 import { formatTanggal, formatUkuranFile } from '../../lib/format.js';
 import FilePreviewModal from '../surat/FilePreviewModal.jsx';
-import { saringArsip, susunArsip, URUTAN_SUMBER } from './arsipUtil.js';
+import { perInduk, saringArsip, susunArsip, URUTAN_SUMBER } from './arsipUtil.js';
 
 // Semua file dari Persuratan dan Kegiatan, otomatis. Mengunggah dan menghapus tetap di surat atau kegiatannya.
 export default function ArsipOtomatis() {
@@ -63,23 +63,27 @@ export default function ArsipOtomatis() {
             {t.sumber.map((s) => (
               <div key={s.nama} className="arsip-sumber">
                 <h3 className="agenda-subjudul">{s.nama} <span className="form-hint">({s.items.length})</span></h3>
-                <table className="data-table tabel-kartu">
-                  <thead>
-                    <tr><th>File</th><th>{s.nama === 'Kegiatan' ? 'Kegiatan' : 'Surat'}</th><th>Tanggal</th></tr>
-                  </thead>
-                  <tbody>
-                    {s.items.map((i) => (
-                      <tr key={i.id}>
-                        <td>
-                          <button type="button" className="table-link tombol-tautan" onClick={() => setLihat(i)}>{i.nama}</button>
-                          <span className="cell-sub">{i.sub && `${i.sub} · `}{formatUkuranFile(i.ukuran)}</span>
-                        </td>
-                        <td data-label={s.nama === 'Kegiatan' ? 'Kegiatan' : 'Surat'}><Link to={i.tautan} className="table-link">{i.induk || '-'}</Link></td>
-                        <td data-label="Tanggal" className="cell-nowrap">{i.tanggal ? formatTanggal(i.tanggal) : '-'}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                {perInduk(s.items).map((g) => (
+                  <div key={g.tautan} className="arsip-grup">
+                    <div className="arsip-grup-kepala">
+                      <Link to={g.tautan} className="table-link">{g.induk || '-'}</Link>
+                      <span className="form-hint">{g.tanggal ? formatTanggal(g.tanggal) : ''}</span>
+                    </div>
+                    <ul className="file-list">
+                      {g.items.map((i) => (
+                        <li key={i.id} className="file-row">
+                          <div className="file-info">
+                            <div>
+                              <button type="button" className="table-link tombol-tautan file-name" onClick={() => setLihat(i)}>{i.nama}</button>
+                              <div className="file-meta">{formatUkuranFile(i.ukuran)}</div>
+                            </div>
+                          </div>
+                          {i.sub && <span className="badge arsip-jenis">{i.sub}</span>}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
               </div>
             ))}
           </details>

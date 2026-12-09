@@ -26,3 +26,10 @@ test('arsip: disusun tahun terbaru dulu lalu sumber menurut urutan tetap; disari
   assert.deepEqual(saringArsip(A, { cari: 'hadir' }).map((i) => i.nama), ['c.pdf']);
   assert.deepEqual(saringArsip(A, { tahun: '2026', sumber: 'Kegiatan' }).map((i) => i.nama), ['a.pdf']);
 });
+
+test('arsip: file dari satu surat atau kegiatan dikelompokkan, urutan dipertahankan', async () => {
+  const { perInduk } = await import('../frontend/src/features/bankdokumen/arsipUtil.js');
+  const g = perInduk([
+    { nama: 'a', tautan: '/kegiatan/1', induk: 'K1' }, { nama: 'b', tautan: '/persuratan/2', induk: 'S2' }, { nama: 'c', tautan: '/kegiatan/1', induk: 'K1' }]);
+  assert.deepEqual(g.map((x) => [x.induk, x.items.map((i) => i.nama)]), [['K1', ['a', 'c']], ['S2', ['b']]]);
+});
