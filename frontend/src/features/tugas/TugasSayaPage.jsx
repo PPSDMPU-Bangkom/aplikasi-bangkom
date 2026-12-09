@@ -9,6 +9,7 @@ import {
   StatusNotice
 } from '../../components/Feedback.jsx';
 import { formatTanggal, formatTanggalJam } from '../../lib/format.js';
+import AgendaSaya from './AgendaSaya.jsx';
 import {
   JENIS_LABEL_MAP,
   getDisposisiStatusInfo
@@ -145,6 +146,8 @@ export default function TugasSayaPage() {
           />
         )}
       </div>
+
+      <AgendaSaya />
 
       {memuatAwal ? (
         <section className="panel">

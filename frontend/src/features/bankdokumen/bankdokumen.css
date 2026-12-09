@@ -1,0 +1,10 @@
+.bank-tab { display: inline-flex; margin-bottom: var(--sp-3); }
+.view-toggle.bank-tab { display: inline-flex; width: auto; }
+.arsip-tahun { border-top: 1px solid var(--border); padding: var(--sp-2) var(--sp-3); }
+.arsip-tahun-judul { cursor: pointer; font-weight: 600; font-size: 15px; padding: var(--sp-2) 0; }
+.arsip-sumber { margin-bottom: var(--sp-3); }
+.arsip-sumber table { table-layout: fixed; }
+.arsip-sumber th:nth-child(1) { width: 42%; }
+.arsip-sumber th:nth-child(3) { width: 130px; }
+button.tombol-tautan { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+@media (max-width: 700px) { .arsip-sumber table { table-layout: auto; } }

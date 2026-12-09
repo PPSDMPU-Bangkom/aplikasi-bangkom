@@ -128,9 +128,9 @@ export default function AppLayout() {
             <span>Agenda &amp; Notulen</span>
           </NavLink>
 
-          <NavLink to="/dokumen-kegiatan" className={navClass}>
+          <NavLink to="/kegiatan" className={navClass}>
             <Files size={16} aria-hidden="true" />
-            <span>Dokumen Kegiatan</span>
+            <span>Kegiatan</span>
           </NavLink>
 
           <NavLink to="/dokumen" className={navClass}>

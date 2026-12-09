@@ -15,7 +15,9 @@ import NotifikasiPage from './features/notifikasi/NotifikasiPage.jsx';
 import ProfilPage from './features/profil/ProfilPage.jsx';
 import AgendaPage from './features/agenda/AgendaPage.jsx';
 import AgendaDetailPage from './features/agenda/AgendaDetailPage.jsx';
-import DokumenKegiatanPage from './features/agenda/DokumenKegiatanPage.jsx';
+import BankDokumenPage from './features/bankdokumen/BankDokumenPage.jsx';
+import KegiatanPage from './features/kegiatan/KegiatanPage.jsx';
+import KegiatanDetailPage from './features/kegiatan/KegiatanDetailPage.jsx';
 import PustakaPage from './features/pustaka/PustakaPage.jsx';
 import CariPage from './features/cari/CariPage.jsx';
 import LogPage from './features/admin/LogPage.jsx';
@@ -70,8 +72,10 @@ export default function App() {
         <Route path="/notifikasi" element={<NotifikasiPage />} />
         <Route path="/agenda" element={<AgendaPage />} />
         <Route path="/agenda/:id" element={<AgendaDetailPage />} />
-        <Route path="/dokumen-kegiatan" element={<DokumenKegiatanPage />} />
-        {['dokumen', 'regulasi', 'kontak'].map((m) => (
+        <Route path="/kegiatan" element={<KegiatanPage />} />
+        <Route path="/kegiatan/:id" element={<KegiatanDetailPage />} />
+        <Route path="/dokumen" element={<BankDokumenPage />} />
+        {['regulasi', 'kontak'].map((m) => (
           <Route key={m} path={`/${m}`} element={<PustakaPage key={m} modul={m} />} />
         ))}
         <Route path="/profil" element={<ProfilPage />} />

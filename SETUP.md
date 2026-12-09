@@ -788,3 +788,21 @@ Apps Script supaya tidak ada email dari versi baru.
 
 Catatan: PDF dibuat dari HTML oleh Apps Script, ukuran kertasnya mengikuti bawaan Google (bisa Letter, bukan A4).
 Cek hasil PDF pertama, dan bila perlu bilang supaya kita pindah ke cara lain.
+
+## K. Kegiatan, Agenda, dan Bank Dokumen
+
+Pembagian tugasnya:
+
+- **Agenda** = rencana dan penugasan Bangkom ke depan (rapat di Jakarta, "Ikram ambil dana", dst.). Semua anggota bisa melihat. Orang yang dipilih di "Ditugaskan atau hadir" juga mendapat item itu di **Tugas Saya** (bagian "Dari Agenda") dan bisa menandainya selesai. Orang lain tidak melihatnya di Tugas Saya.
+- **Kegiatan** = kegiatan yang Bangkom selenggarakan (diklat, bimtek, workshop, dll.). Isinya nama, jenis, tanggal, tempat, jumlah dan asal peserta (angka dan teks, bukan akun), panitia dari Bangkom, surat terkait. Dokumennya diunggah per jenis: Daftar Hadir, Tanda Terima, Dokumentasi, Notulen, Laporan, Lainnya.
+- **Bank Dokumen** punya dua tampilan. "Arsip Surat & Kegiatan" otomatis mengumpulkan file dari Persuratan, Tindak Lanjut, dan Kegiatan, disusun tahun lalu sumber. "Template & Dokumen Lain" adalah Bank Dokumen lama (upload manual dengan versi).
+
+Folder Drive untuk file kegiatan: `Kegiatan/<tahun>/<nama kegiatan>/<jenis dokumen>/`. File lama tidak dipindah.
+
+### Memasang
+
+1. Jalankan `supabase/migrations/0019_kegiatan.sql` di database uji coba, lalu produksi. Migrasi ini menghapus daftar sementara dari 0018, jadi pasang bersama frontend baru.
+2. Kirim folder `berkas/` ke Apps Script (lihat bagian C dan I), lalu `clasp update-deployment`.
+3. Push ke `main`.
+
+Agenda lama yang sebenarnya kegiatan penyelenggaraan: tambahkan ulang sebagai Kegiatan, lalu hapus dari Agenda. File yang sudah terlanjur diunggah ke Agenda tetap tampil di agendanya sebagai "File lama".

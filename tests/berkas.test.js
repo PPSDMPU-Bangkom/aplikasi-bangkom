@@ -443,3 +443,14 @@ test('HTML laporan WFH: satu halaman per tanggal, tanda tangan sesuai bahan, tek
   assert.match(html, /src="data:image\/jpeg;base64,AAAA"/);
   assert.match(html, /foto belum diunggah/);
 });
+
+test('unggah dokumen kegiatan: folder tahun/kegiatan/jenis, dicatat lewat kegiatan_catatfile', () => {
+  const izin = { oleh: 'budi', max_upload_mb: 20, tahun: '2026', nama: 'Diklat: Instruktur/KKNI' };
+  const s = siap({ jawab: (f) => (f === 'kegiatan_izinunggah' ? izin : { file: { id: 'f1' } }) });
+  const res = s.kirim('kegiatan.uploadFile', { kegiatan_id: 'k-1', kategori: 'Daftar Hadir', nama: 'hadir.pdf', content_base64: PDF });
+  assert.equal(res.ok, true);
+  const file = s.drive.cari('Aplikasi Bangkom - Uji Coba/Kegiatan/2026/Diklat- Instruktur-KKNI/Daftar Hadir/hadir.pdf');
+  assert.ok(file);
+  assert.deepEqual(s.panggilan.map((p) => p.fungsi), ['kegiatan_izinunggah', 'kegiatan_catatfile']);
+  assert.equal(salin(s.panggilan[1].isi).kategori, 'Daftar Hadir');
+});

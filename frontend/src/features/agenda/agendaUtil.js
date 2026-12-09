@@ -1,6 +1,6 @@
 // Hitungan halaman Agenda. Tanggal berupa teks YYYY-MM-DD, bulan YYYY-MM.
 
-export const JENIS_AGENDA = ['Rapat', 'FGD', 'Kunjungan', 'Diklat', 'Lainnya'];
+export const JENIS_AGENDA = ['Rapat', 'Penugasan', 'Dinas Luar', 'Kunjungan', 'FGD', 'Diklat', 'Lainnya'];
 
 export function geserBulan(bulan, n) {
   const [t, b] = bulan.split('-').map(Number);
@@ -29,7 +29,3 @@ export function saringAgenda(items, { jenis, cari }) {
 export const jamKegiatan = (a) => [a.jam_mulai, a.jam_selesai].filter(Boolean).join('–');
 
 export const tautanSah = (teks) => /^https?:\/\/\S+$/i.test(teks);
-
-// Jenis file kegiatan. File lama (tanpa jenis) dikira dari tipenya: gambar = Dokumentasi, selain itu = Lainnya.
-export const KATEGORI_DOKUMEN = ['Notulen', 'Daftar Hadir', 'Tanda Terima', 'Dokumentasi', 'Lainnya'];
-export const kategoriFile = (f) => (KATEGORI_DOKUMEN.includes(f.kategori) ? f.kategori : (f.mime || '').startsWith('image/') ? 'Dokumentasi' : 'Lainnya');

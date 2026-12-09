@@ -15,10 +15,17 @@ function unggahTindakLanjut(payload, token) {
 }
 
 function unggahAgenda(payload, token) {
-  var sasaran = { agenda_id: payload.agenda_id, kategori: payload.kategori };
+  var sasaran = { agenda_id: payload.agenda_id };
   var izin = rpcPengguna(token, 'agenda_izinunggah', sasaran);
   return catatBerkas(izin, sasaran, uploadAgendaFileToDrive(
     izin.tahun, payload.nama, payload.content_base64, izin.max_upload_mb), 'agenda_catatfile');
+}
+
+function unggahKegiatan(payload, token) {
+  var sasaran = { kegiatan_id: payload.kegiatan_id, kategori: payload.kategori };
+  var izin = rpcPengguna(token, 'kegiatan_izinunggah', sasaran);
+  return catatBerkas(izin, sasaran, uploadKegiatanFileToDrive(
+    izin.tahun, izin.nama, payload.kategori, payload.nama, payload.content_base64, izin.max_upload_mb), 'kegiatan_catatfile');
 }
 
 // Bank dokumen dan pustaka regulasi.

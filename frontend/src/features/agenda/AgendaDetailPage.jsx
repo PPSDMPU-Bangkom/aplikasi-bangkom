@@ -1,16 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Eye, Pencil, Trash2, Upload } from 'lucide-react';
+import { ArrowLeft, Check, Eye, Pencil, Trash2 } from 'lucide-react';
 import { apiRequest, dataTerakhir } from '../../api/client.js';
 import { useAuth } from '../../auth/AuthContext.jsx';
 import { ConfirmDialog, ErrorBanner, SkeletonTable, StatusNotice } from '../../components/Feedback.jsx';
-import FileButton from '../../components/FileButton.jsx';
-import { useAntrean, useSaatUnggahSelesai } from '../../components/StatusUnggah.jsx';
-import { antrean } from '../../lib/antreanUnggah.js';
-import { formatTanggal, formatUkuranFile, validateClientFile } from '../../lib/format.js';
+import { formatTanggal, formatUkuranFile } from '../../lib/format.js';
 import FilePreviewModal from '../surat/FilePreviewModal.jsx';
 import AgendaFormModal from './AgendaFormModal.jsx';
-import { jamKegiatan, KATEGORI_DOKUMEN, kategoriFile, tautanSah } from './agendaUtil.js';
+import { jamKegiatan, tautanSah } from './agendaUtil.js';
 import './agenda.css';
 
 function Notulen({ item, onSaved }) {
@@ -81,7 +78,6 @@ export default function AgendaDetailPage() {
   const [lihat, setLihat] = useState(null);
   const [tanya, setTanya] = useState(null); // 'hapus' | 'dinas' | objek file
   const [sibuk, setSibuk] = useState(false);
-  const { antre } = useAntrean();
   const [kategori, setKategori] = useState('Dokumentasi'); // jenis untuk file yang akan diunggah
 
   const muat = useCallback(async () => {
@@ -94,7 +90,6 @@ export default function AgendaDetailPage() {
   }, [id]);
 
   useEffect(() => { muat(); }, [muat]);
-  useSaatUnggahSelesai(muat);
 
   const item = data?.item?.id === id ? data.item : null;
   // Admin mengisi absensi semua peserta; anggota hanya miliknya sendiri.
@@ -134,6 +129,11 @@ export default function AgendaDetailPage() {
     terapkan((await apiRequest('agenda.deleteFile', { id, file_id: tanya.id })).item);
   }, 'Gagal menghapus file.');
 
+  const tandaiSelesai = (selesai) => jalankan(async () => {
+    await apiRequest('agenda.selesai', { id, selesai });
+    await muat();
+  }, 'Gagal menyimpan status.');
+
   const isiDinasLuar = () => jalankan(async () => {
     for (const p of sasaranDinas) {
       await apiRequest('absensi.save', {
@@ -143,22 +143,6 @@ export default function AgendaDetailPage() {
     }
     setKabar({ type: 'success', message: 'Absensi "Dinas Luar" sudah diisi.' });
   }, 'Gagal mengisi absensi.');
-
-  function pilihFile(e) {
-    const files = Array.from(e.target.files || []);
-    e.target.value = '';
-    const salah = files.map((f) => validateClientFile(f, data.max_upload_mb)).find(Boolean);
-    if (salah) {
-      setGalat(salah);
-      return;
-    }
-    if (files.length) {
-      antrean.tambah({
-        action: 'agenda.uploadFile', data: { agenda_id: id, kategori }, files,
-        kunci: `agenda:${id}`, tempat: { ke: `/agenda/${id}`, teks: item.judul }
-      });
-    }
-  }
 
   const kembali = (
     <Link to="/agenda" className="back-link">
@@ -177,12 +161,12 @@ export default function AgendaDetailPage() {
     );
   }
 
+  const sudahSelesai = (item.selesai_ids || []).includes(user.id);
   const bolehHapus = user.role === 'admin' || item.created_by === user.id;
-  const mengunggah = antre.filter((t) => t.kunci === `agenda:${id}`).length;
 
   const daftarFile = (judul, files) => files.length > 0 && (
     <>
-      <h3 className="agenda-subjudul">{judul}</h3>
+      {judul && <h3 className="agenda-subjudul">{judul}</h3>}
       <ul className="file-list">
         {files.map((f) => (
           <li key={f.id} className="file-row">
@@ -217,6 +201,12 @@ export default function AgendaDetailPage() {
           <p className="page-subtitle">{item.jenis}{item.luar_kantor && ', di luar kantor'}</p>
         </div>
         <div className="agenda-aksi">
+          {item.peserta.some((p) => p.id === user.id) && (
+            <button type="button" className="btn btn-secondary" disabled={sibuk} onClick={() => tandaiSelesai(!sudahSelesai)}>
+              <Check size={14} aria-hidden="true" />
+              {sudahSelesai ? 'Buka lagi' : 'Tandai selesai'}
+            </button>
+          )}
           {sasaranDinas.length > 0 && (
             <button type="button" className="btn btn-secondary" onClick={() => setTanya('dinas')}>Isi Dinas Luar</button>
           )}
@@ -251,8 +241,14 @@ export default function AgendaDetailPage() {
                 ? <a href={item.lokasi} className="table-link" target="_blank" rel="noopener noreferrer">{item.lokasi}</a>
                 : item.lokasi || '-'}
             </dd>
-            <dt>Peserta</dt>
+            <dt>Ditugaskan</dt>
             <dd>{item.peserta.map((p) => p.nama).join(', ') || '-'}</dd>
+            {item.peserta.length > 0 && (
+              <>
+                <dt>Sudah selesai</dt>
+                <dd>{item.peserta.filter((p) => (item.selesai_ids || []).includes(p.id)).map((p) => p.nama).join(', ') || '-'}</dd>
+              </>
+            )}
             <dt>Surat undangan</dt>
             <dd>
               {item.surat
@@ -269,25 +265,17 @@ export default function AgendaDetailPage() {
 
       <Notulen key={id} item={item} onSaved={terapkan} />
 
-      <section className="panel" aria-labelledby="dokumentasi-title">
-        <div className="panel-header">
-          <h2 id="dokumentasi-title" className="panel-title">Dokumen kegiatan</h2>
-          <div className="agenda-aksi">
-            <select className="filter-select" aria-label="Jenis file yang diunggah" value={kategori} onChange={(e) => setKategori(e.target.value)}>
-              {KATEGORI_DOKUMEN.map((k) => <option key={k} value={k}>{k}</option>)}
-            </select>
-            <FileButton onChange={pilihFile}>
-              <Upload size={14} aria-hidden="true" />
-              Unggah
-            </FileButton>
+      {item.files.length > 0 && (
+        <section className="panel" aria-labelledby="dokumentasi-title">
+          <div className="panel-header">
+            <h2 id="dokumentasi-title" className="panel-title">File lama</h2>
           </div>
-        </div>
-        <div className="panel-body">
-          {mengunggah > 0 && <p className="form-hint" role="status">{mengunggah} file sedang diunggah…</p>}
-          {!item.files.length && !mengunggah && <p className="form-hint">Belum ada file. Maksimal {data.max_upload_mb} MB per file.</p>}
-          {KATEGORI_DOKUMEN.map((k) => <React.Fragment key={k}>{daftarFile(k, item.files.filter((f) => kategoriFile(f) === k))}</React.Fragment>)}
-        </div>
-      </section>
+          <div className="panel-body">
+            <p className="form-hint">Dokumen kegiatan seperti daftar hadir, tanda terima, dan foto sekarang diunggah lewat menu Kegiatan.</p>
+            {daftarFile('', item.files)}
+          </div>
+        </section>
+      )}
 
       {formBuka && (
         <AgendaFormModal

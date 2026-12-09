@@ -11,7 +11,7 @@ const DAFTAR = [
   ['kontak', 'Kategori Buku Kontak']
 ];
 
-const JENIS_DATA = { surat: 'Surat', agenda: 'Agenda', dokumen: 'Dokumen', regulasi: 'Regulasi', kontak: 'Kontak' };
+const JENIS_DATA = { surat: 'Surat', agenda: 'Agenda', kegiatan: 'Kegiatan', dokumen: 'Dokumen', regulasi: 'Regulasi', kontak: 'Kontak' };
 
 // Satu kategori per baris.
 function FormUmum({ awal }) {

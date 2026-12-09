@@ -77,11 +77,11 @@ export default function AgendaPage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Agenda &amp; Notulen</h1>
-          <p className="page-subtitle">Kegiatan unit beserta peserta, notulen, dan dokumentasinya.</p>
+          <p className="page-subtitle">Rencana dan penugasan Bangkom ke depan. Semua anggota bisa melihat; yang ditugaskan juga muncul di Tugas Saya.</p>
         </div>
         <button type="button" className="btn btn-primary" onClick={() => setFormBuka(true)}>
           <Plus size={16} aria-hidden="true" />
-          Tambah kegiatan
+          Tambah agenda
         </button>
       </div>
 
@@ -111,7 +111,7 @@ export default function AgendaPage() {
         <div className="filter-bar">
           <div className="search-box">
             <Search size={15} aria-hidden="true" />
-            <input type="search" className="search-input" placeholder="Cari judul atau tempat..." aria-label="Cari kegiatan"
+            <input type="search" className="search-input" placeholder="Cari judul atau tempat..." aria-label="Cari agenda"
               value={cari} onChange={(e) => setCari(e.target.value)} />
           </div>
           <select className="filter-select" aria-label="Saring jenis" value={jenis} onChange={(e) => setJenis(e.target.value)}>
@@ -125,12 +125,12 @@ export default function AgendaPage() {
         ) : tampilan === 'kalender' ? (
           <Kalender bulan={bulan} items={items} />
         ) : !items.length ? (
-          <EmptyState icon={CalendarDays} title="Tidak ada kegiatan"
-            description={data.items.length ? 'Tidak ada yang cocok dengan saringan.' : `Belum ada kegiatan pada ${namaBulan(bulan)}.`} />
+          <EmptyState icon={CalendarDays} title="Tidak ada agenda"
+            description={data.items.length ? 'Tidak ada yang cocok dengan saringan.' : `Belum ada agenda pada ${namaBulan(bulan)}.`} />
         ) : (
           <table className="data-table">
             <thead>
-              <tr><th>Tanggal</th><th>Kegiatan</th><th>Jenis</th><th>Tempat</th><th>Peserta</th></tr>
+              <tr><th>Tanggal</th><th>Agenda</th><th>Jenis</th><th>Tempat</th><th>Ditugaskan</th></tr>
             </thead>
             <tbody>
               {items.map((a) => (

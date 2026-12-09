@@ -46,7 +46,7 @@ export default function AgendaFormModal({ awal, onSaved, onClose }) {
       const { item } = await apiRequest('agenda.save', { ...isi, id: awal?.id || '' });
       onSaved(item);
     } catch (err) {
-      setGalat(err.message || 'Gagal menyimpan kegiatan.');
+      setGalat(err.message || 'Gagal menyimpan agenda.');
       setMenyimpan(false);
     }
   }
@@ -65,7 +65,7 @@ export default function AgendaFormModal({ awal, onSaved, onClose }) {
     <Modal labelledBy="agenda-form-title" busy={menyimpan} onClose={onClose}>
       <div className="modal-wide">
         <div className="modal-header">
-          <h2 id="agenda-form-title" className="modal-title">{awal ? 'Ubah kegiatan' : 'Tambah kegiatan'}</h2>
+          <h2 id="agenda-form-title" className="modal-title">{awal ? 'Ubah agenda' : 'Tambah agenda'}</h2>
           <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} disabled={menyimpan} aria-label="Tutup form">
             <X size={16} aria-hidden="true" />
           </button>
@@ -74,7 +74,7 @@ export default function AgendaFormModal({ awal, onSaved, onClose }) {
         <form onSubmit={simpan}>
           <div className="modal-body modal-scroll-body">
             <ErrorBanner message={galat} />
-            {input('judul', 'Judul kegiatan', { required: true, maxLength: 200, ref: judulRef })}
+            {input('judul', 'Judul agenda', { required: true, maxLength: 200, ref: judulRef })}
             <div className="form-grid-2">
               <div className="form-field">
                 <label htmlFor="agenda-jenis" className="form-label">Jenis</label>
@@ -92,11 +92,11 @@ export default function AgendaFormModal({ awal, onSaved, onClose }) {
             </div>
             <label className="checkbox-item">
               <input type="checkbox" checked={isi.luar_kantor} onChange={ubah('luar_kantor')} disabled={menyimpan} />
-              Kegiatan di luar kantor
+              Di luar kantor
             </label>
 
             <fieldset className="agenda-fieldset" disabled={menyimpan}>
-              <legend className="form-label">Peserta</legend>
+              <legend className="form-label">Ditugaskan atau hadir</legend>
               <div className="checkbox-list">
                 {pilihan.map((a) => (
                   <label key={a.id} className="checkbox-item">

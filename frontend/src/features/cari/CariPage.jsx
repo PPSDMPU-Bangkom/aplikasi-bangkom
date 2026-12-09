@@ -7,7 +7,7 @@ import { formatTanggal } from '../../lib/format.js';
 import KotakCari from './KotakCari.jsx';
 
 // Urutan kelompok hasil.
-const JENIS = ['Surat', 'Dokumen', 'Regulasi', 'Kontak', 'Agenda'];
+const JENIS = ['Surat', 'Kegiatan', 'Dokumen', 'Regulasi', 'Kontak', 'Agenda'];
 
 export default function CariPage() {
   const [params] = useSearchParams();
@@ -36,7 +36,7 @@ export default function CariPage() {
       <div className="page-header">
         <div>
           <h1 className="page-title">Pencarian</h1>
-          <p className="page-subtitle">Surat, dokumen, regulasi, kontak, dan agenda.</p>
+          <p className="page-subtitle">Surat, kegiatan, dokumen, regulasi, kontak, dan agenda.</p>
         </div>
       </div>
 
@@ -64,7 +64,7 @@ export default function CariPage() {
                 {kelompok.map((i) => (
                   <li key={i.tautan}>
                     <Link to={i.tautan} className="table-link">{i.judul}</Link>
-                    <span className="form-hint">{jenis === 'Agenda' ? formatTanggal(i.info) : i.info}</span>
+                    <span className="form-hint">{jenis === 'Agenda' || jenis === 'Kegiatan' ? formatTanggal(i.info) : i.info}</span>
                   </li>
                 ))}
               </ul>

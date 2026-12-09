@@ -139,18 +139,3 @@ test('Dinas Luar dari agenda: rentang tanpa pilihan hari mengisi semua hari kerj
   });
   assert.deepEqual(hasil.items.map((i) => i.tanggal).sort(), ['2026-12-11', '2026-12-14']); // Sabtu-Minggu dilewati
 });
-
-test('dokumen kegiatan: jenis tersimpan, file lama dikira dari tipe, kegiatan terhapus tidak ikut', async () => {
-  const db = await siapkan();
-  const a = await buat(db);
-  const b = await buat(db, { judul: 'Bimtek', tanggal_mulai: '2026-12-11' });
-  const dasar = { oleh: 'ani', ukuran: 1 };
-  await server(db, 'agenda_catatfile', { ...dasar, agenda_id: a.id, drive_file_id: 'd1', nama: 'hadir.pdf', mime: 'application/pdf', kategori: 'Daftar Hadir' });
-  await server(db, 'agenda_catatfile', { ...dasar, agenda_id: a.id, drive_file_id: 'd2', nama: 'asal.pdf', mime: 'application/pdf', kategori: 'Sembarang' });
-  await server(db, 'agenda_catatfile', { ...dasar, agenda_id: b.id, drive_file_id: 'd3', nama: 'foto.jpg', mime: 'image/jpeg' });
-  const { items } = await sebagai(db, 'budi', 'dokumenkegiatan_list');
-  assert.deepEqual(items.map((i) => [i.drive_file_id, i.kategori, i.judul, i.oleh_nama]),
-    [['d3', 'Dokumentasi', 'Bimtek', 'ANI'], ['d1', 'Daftar Hadir', 'Rapat koordinasi', 'ANI'], ['d2', 'Lainnya', 'Rapat koordinasi', 'ANI']]);
-  await sebagai(db, 'ani', 'agenda_delete', { id: b.id });
-  assert.equal((await sebagai(db, 'budi', 'dokumenkegiatan_list')).items.length, 2);
-});
