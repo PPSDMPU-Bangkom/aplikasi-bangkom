@@ -43,3 +43,5 @@
   .agenda-info { grid-template-columns: 1fr; gap: 2px; }
   .agenda-info dd { margin-bottom: var(--sp-2); }
 }
+
+button.table-link { background: none; border: 0; padding: 0; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }

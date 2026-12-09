@@ -10,7 +10,7 @@ import { antrean } from '../../lib/antreanUnggah.js';
 import { formatTanggal, formatUkuranFile, validateClientFile } from '../../lib/format.js';
 import FilePreviewModal from '../surat/FilePreviewModal.jsx';
 import AgendaFormModal from './AgendaFormModal.jsx';
-import { jamKegiatan, tautanSah } from './agendaUtil.js';
+import { jamKegiatan, KATEGORI_DOKUMEN, kategoriFile, tautanSah } from './agendaUtil.js';
 import './agenda.css';
 
 function Notulen({ item, onSaved }) {
@@ -82,6 +82,7 @@ export default function AgendaDetailPage() {
   const [tanya, setTanya] = useState(null); // 'hapus' | 'dinas' | objek file
   const [sibuk, setSibuk] = useState(false);
   const { antre } = useAntrean();
+  const [kategori, setKategori] = useState('Dokumentasi'); // jenis untuk file yang akan diunggah
 
   const muat = useCallback(async () => {
     setGalat('');
@@ -153,7 +154,7 @@ export default function AgendaDetailPage() {
     }
     if (files.length) {
       antrean.tambah({
-        action: 'agenda.uploadFile', data: { agenda_id: id }, files,
+        action: 'agenda.uploadFile', data: { agenda_id: id, kategori }, files,
         kunci: `agenda:${id}`, tempat: { ke: `/agenda/${id}`, teks: item.judul }
       });
     }
@@ -177,8 +178,6 @@ export default function AgendaDetailPage() {
   }
 
   const bolehHapus = user.role === 'admin' || item.created_by === user.id;
-  const foto = item.files.filter((f) => f.mime.startsWith('image/'));
-  const lampiran = item.files.filter((f) => !f.mime.startsWith('image/'));
   const mengunggah = antre.filter((t) => t.kunci === `agenda:${id}`).length;
 
   const daftarFile = (judul, files) => files.length > 0 && (
@@ -272,17 +271,21 @@ export default function AgendaDetailPage() {
 
       <section className="panel" aria-labelledby="dokumentasi-title">
         <div className="panel-header">
-          <h2 id="dokumentasi-title" className="panel-title">File notulen dan foto</h2>
-          <FileButton onChange={pilihFile}>
-            <Upload size={14} aria-hidden="true" />
-            Unggah
-          </FileButton>
+          <h2 id="dokumentasi-title" className="panel-title">Dokumen kegiatan</h2>
+          <div className="agenda-aksi">
+            <select className="filter-select" aria-label="Jenis file yang diunggah" value={kategori} onChange={(e) => setKategori(e.target.value)}>
+              {KATEGORI_DOKUMEN.map((k) => <option key={k} value={k}>{k}</option>)}
+            </select>
+            <FileButton onChange={pilihFile}>
+              <Upload size={14} aria-hidden="true" />
+              Unggah
+            </FileButton>
+          </div>
         </div>
         <div className="panel-body">
           {mengunggah > 0 && <p className="form-hint" role="status">{mengunggah} file sedang diunggah…</p>}
           {!item.files.length && !mengunggah && <p className="form-hint">Belum ada file. Maksimal {data.max_upload_mb} MB per file.</p>}
-          {daftarFile('Dokumen', lampiran)}
-          {daftarFile('Foto dokumentasi', foto)}
+          {KATEGORI_DOKUMEN.map((k) => <React.Fragment key={k}>{daftarFile(k, item.files.filter((f) => kategoriFile(f) === k))}</React.Fragment>)}
         </div>
       </section>
 

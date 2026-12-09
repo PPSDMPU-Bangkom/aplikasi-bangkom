@@ -15,7 +15,7 @@ function unggahTindakLanjut(payload, token) {
 }
 
 function unggahAgenda(payload, token) {
-  var sasaran = { agenda_id: payload.agenda_id };
+  var sasaran = { agenda_id: payload.agenda_id, kategori: payload.kategori };
   var izin = rpcPengguna(token, 'agenda_izinunggah', sasaran);
   return catatBerkas(izin, sasaran, uploadAgendaFileToDrive(
     izin.tahun, payload.nama, payload.content_base64, izin.max_upload_mb), 'agenda_catatfile');

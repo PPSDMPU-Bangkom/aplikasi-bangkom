@@ -7,6 +7,7 @@ import {
   CheckSquare,
   Contact,
   CalendarDays,
+  Files,
   FolderOpen,
   History,
   Home,
@@ -125,6 +126,11 @@ export default function AppLayout() {
           <NavLink to="/agenda" className={navClass}>
             <CalendarDays size={16} aria-hidden="true" />
             <span>Agenda &amp; Notulen</span>
+          </NavLink>
+
+          <NavLink to="/dokumen-kegiatan" className={navClass}>
+            <Files size={16} aria-hidden="true" />
+            <span>Dokumen Kegiatan</span>
           </NavLink>
 
           <NavLink to="/dokumen" className={navClass}>
