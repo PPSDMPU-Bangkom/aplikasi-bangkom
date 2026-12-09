@@ -130,3 +130,16 @@ export function getInitials(name) {
 export function isValidEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || '').trim());
 }
+
+// Menyimpan file dari data base64 (misalnya PDF buatan Apps Script) ke komputer pengguna.
+export function unduhBase64(nama, base64, mime = 'application/pdf') {
+  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+  const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+  const tautan = document.createElement('a');
+  tautan.href = url;
+  tautan.download = nama;
+  document.body.appendChild(tautan);
+  tautan.click();
+  document.body.removeChild(tautan);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

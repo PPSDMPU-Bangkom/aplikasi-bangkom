@@ -11,6 +11,8 @@ var RUTE = {
   'agenda.uploadFile': function (payload, token) { return unggahAgenda(payload, token); },
   'pustaka.uploadFile': function (payload, token) { return unggahPustaka(payload, token); },
   'absensi.uploadBukti': function (payload, token) { return unggahBukti(payload, token); },
+  'wfh.uploadFoto': function (payload, token) { return unggahFotoWfh(payload, token); },
+  'wfh.pdf': function (payload, token) { return buatPdfWfh(payload, token); },
   'drive.sinkronAkses': function (payload, token) { return sinkronAksesOlehAdmin(token); }
 };
 

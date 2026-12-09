@@ -10,6 +10,7 @@ import {
   StatusNotice
 } from '../../components/Feedback.jsx';
 import { formatTanggal } from '../../lib/format.js';
+import PenandatanganWfh from './PenandatanganWfh.jsx';
 
 function HariLiburFormModal({ open, initialData, loading, serverError, onSubmit, onClose }) {
   const isEdit = Boolean(initialData);
@@ -453,6 +454,8 @@ export default function PengaturanAbsensiTab({ defaultTahun = 2026, onChanged })
           onClose={() => setNotice(null)}
         />
       )}
+
+      <PenandatanganWfh />
 
       {/* Bagian 1: Pengaturan aturan hitung cuti */}
       <section className="panel" aria-labelledby="aturan-cuti-heading">

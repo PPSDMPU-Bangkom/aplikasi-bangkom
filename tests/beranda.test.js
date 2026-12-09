@@ -14,7 +14,7 @@ test('surat masuk minggu ini: Senin sampai hari ini; tanpa tanggal terima memaka
   assert.equal(suratMingguIni(surat, '2026-12-13'), 2); // hari Minggu masih minggu yang sama
 });
 
-test('kehadiran: hanya anggota aktif, hanya catatan hari ini, yang kosong tetap tampil', () => {
+test('kehadiran: hanya anggota aktif, hanya catatan hari ini, yang kosong ikut aturan bawaan', () => {
   const hasil = kehadiranHariIni({
     hari_ini: '2026-12-09',
     anggota: [{ id: 'a', nama: 'Ani', aktif: true }, { id: 'b', nama: 'Budi', aktif: true }, { id: 'c', nama: 'Lama', aktif: false }],
@@ -23,7 +23,12 @@ test('kehadiran: hanya anggota aktif, hanya catatan hari ini, yang kosong tetap 
       { user_id: 'b', tanggal: '2026-12-08', status: 'WFO' }
     ]
   });
-  assert.deepEqual(hasil, [{ id: 'a', nama: 'Ani', status: 'Cuti' }, { id: 'b', nama: 'Budi', status: '' }]);
+  assert.deepEqual(hasil, [{ id: 'a', nama: 'Ani', status: 'Cuti' }, { id: 'b', nama: 'Budi', status: 'WFO' }]); // Rabu
+  const jumat = kehadiranHariIni({ hari_ini: '2026-12-11', anggota: [{ id: 'b', nama: 'Budi', aktif: true }], items: [] });
+  assert.equal(jumat[0].status, 'WFH');
+  const libur = kehadiranHariIni({ hari_ini: '2026-12-11', anggota: [{ id: 'b', nama: 'Budi', aktif: true }], items: [],
+    hari_libur: [{ tanggal: '2026-12-11' }] });
+  assert.equal(libur[0].status, '');
 });
 
 test('agenda dekat: dari hari ini sampai H+7, tanpa duplikat, urut tanggal', () => {

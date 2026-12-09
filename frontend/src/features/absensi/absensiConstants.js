@@ -54,6 +54,14 @@ export function getStatusInfo(status) {
   };
 }
 
+// Aturan bawaan tim: hari kerja = WFO, kecuali Jumat = WFH. Hanya tampilan, tidak disimpan ke database.
+// Kosong ('') untuk akhir pekan dan hari libur.
+export function statusBawaan(ymd, hariLibur = []) {
+  const dow = new Date(`${ymd}T00:00:00Z`).getUTCDay();
+  if (dow === 0 || dow === 6 || hariLibur.some((h) => h.tanggal === ymd)) return '';
+  return dow === 5 ? 'WFH' : 'WFO';
+}
+
 export function formatBulanLabel(ym) {
   if (!ym || !/^\d{4}-\d{2}$/.test(ym)) {
     return ym || '';
@@ -103,37 +111,6 @@ export function buildMonthDays(ym, hariLiburList = []) {
     });
   }
   return days;
-}
-
-/**
- * Mengelompokkan hari-hari dalam satu bulan ke minggu (Senin -> Minggu) untuk
- * tampilan grid kalender bulanan.
- */
-export function buildCalendarWeeks(days) {
-  if (!days || days.length === 0) {
-    return [];
-  }
-  const weeks = [];
-  let currentWeek = [];
-  // Offset dimulai dari Senin (1 -> 0, ..., Sabtu 6 -> 5, Minggu 0 -> 6).
-  const firstOffset = (days[0].dow + 6) % 7;
-  for (let i = 0; i < firstOffset; i += 1) {
-    currentWeek.push(null);
-  }
-  for (const day of days) {
-    currentWeek.push(day);
-    if (currentWeek.length === 7) {
-      weeks.push(currentWeek);
-      currentWeek = [];
-    }
-  }
-  if (currentWeek.length > 0) {
-    while (currentWeek.length < 7) {
-      currentWeek.push(null);
-    }
-    weeks.push(currentWeek);
-  }
-  return weeks;
 }
 
 /**

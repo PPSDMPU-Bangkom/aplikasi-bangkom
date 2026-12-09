@@ -6,7 +6,8 @@ import {
   ABSENSI_STATUS_LIST,
   buildMonthDays,
   formatBulanLabel,
-  getStatusInfo
+  getStatusInfo,
+  statusBawaan
 } from './absensiConstants.js';
 
 export default function RekapTab({
@@ -38,21 +39,18 @@ export default function RekapTab({
         cutiTahunan: 0,
         Sakit: 0,
         'Dinas Luar': 0,
-        'Tugas Belajar': 0,
-        belumDiisi: 0
+        'Tugas Belajar': 0
       };
 
       for (const day of days) {
         const rec = recordMap[`${member.id}__${day.ymd}`];
-        if (rec) {
-          if (rec.status in counts) {
-            counts[rec.status] += 1;
-          }
-          if (rec.status === 'Cuti' && rec.jenis_cuti === 'Tahunan' && day.isWorkingDay) {
-            counts.cutiTahunan += 1;
-          }
-        } else if (day.isWorkingDay) {
-          counts.belumDiisi += 1;
+        // Tanpa catatan: hari kerja dihitung sesuai aturan bawaan (WFO, Jumat WFH).
+        const status = rec ? rec.status : statusBawaan(day.ymd, hariLibur);
+        if (status in counts) {
+          counts[status] += 1;
+        }
+        if (rec && rec.status === 'Cuti' && rec.jenis_cuti === 'Tahunan' && day.isWorkingDay) {
+          counts.cutiTahunan += 1;
         }
       }
 
@@ -76,8 +74,7 @@ export default function RekapTab({
         'Cuti Tahunan (Hari Kerja)',
         'Sakit',
         'Dinas Luar',
-        'Tugas Belajar',
-        'Belum Diisi'
+        'Tugas Belajar'
       ],
       ...summaryRows.map(({ member, counts }) => [
         member.nama,
@@ -88,8 +85,7 @@ export default function RekapTab({
         counts.cutiTahunan,
         counts.Sakit,
         counts['Dinas Luar'],
-        counts['Tugas Belajar'],
-        counts.belumDiisi
+        counts['Tugas Belajar']
       ])
     ];
 
@@ -101,8 +97,7 @@ export default function RekapTab({
       'Cuti',
       'Sakit',
       'DL',
-      'TB',
-      'Belum'
+      'TB'
     ];
 
     const harianRows = [
@@ -123,15 +118,14 @@ export default function RekapTab({
           if (day.isWeekend) {
             return '-';
           }
-          return 'Belum';
+          return statusBawaan(day.ymd, hariLibur);
         }),
         counts.WFO,
         counts.WFH,
         counts.Cuti,
         counts.Sakit,
         counts['Dinas Luar'],
-        counts['Tugas Belajar'],
-        counts.belumDiisi
+        counts['Tugas Belajar']
       ])
     ];
 
@@ -184,7 +178,7 @@ export default function RekapTab({
               Ringkasan Kehadiran — {formatBulanLabel(bulan)}
             </h2>
             <span className="form-hint">
-              {totalHariKerja} hari kerja pada bulan ini (hari kerja kosong dihitung "Belum diisi").
+              {totalHariKerja} hari kerja pada bulan ini (hari tanpa catatan dihitung WFO, Jumat WFH).
             </span>
           </div>
           <div className="page-actions no-print">
@@ -217,7 +211,6 @@ export default function RekapTab({
               <th>Sakit</th>
               <th>Dinas Luar</th>
               <th>Tugas Belajar</th>
-              <th>Belum Diisi</th>
             </tr>
           </thead>
           <tbody>
@@ -235,13 +228,6 @@ export default function RekapTab({
                 <td>{counts.Sakit}</td>
                 <td>{counts['Dinas Luar']}</td>
                 <td>{counts['Tugas Belajar']}</td>
-                <td>
-                  {counts.belumDiisi > 0 ? (
-                    <span className="badge badge-belum">{counts.belumDiisi}</span>
-                  ) : (
-                    <span>0</span>
-                  )}
-                </td>
               </tr>
             ))}
           </tbody>
@@ -322,13 +308,14 @@ export default function RekapTab({
                   if (day.isWeekend) {
                     return <td key={day.ymd} className="abs-rekap-cell abs-col-weekend">-</td>;
                   }
+                  const bawaan = getStatusInfo(statusBawaan(day.ymd, hariLibur));
                   return (
                     <td
                       key={day.ymd}
-                      className="abs-rekap-cell abs-rekap-empty"
-                      title="Belum diisi"
+                      className={`abs-rekap-cell ${bawaan.cellClass} abs-bawaan`}
+                      title={`${member.nama} · ${day.ymd}: ${bawaan.label} (bawaan)`}
                     >
-                      &middot;
+                      {bawaan.short}
                     </td>
                   );
                 })}

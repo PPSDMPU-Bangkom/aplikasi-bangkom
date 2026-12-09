@@ -6,7 +6,7 @@
 import { BERKAS_URL } from '../config.js';
 import { supabase } from './supabase.js';
 
-const AKSI_BERKAS = new Set(['surat.uploadFile', 'tindaklanjut.uploadFile', 'absensi.uploadBukti', 'agenda.uploadFile', 'pustaka.uploadFile', 'drive.sinkronAkses']);
+const AKSI_BERKAS = new Set(['surat.uploadFile', 'tindaklanjut.uploadFile', 'absensi.uploadBukti', 'wfh.uploadFoto', 'wfh.pdf', 'agenda.uploadFile', 'pustaka.uploadFile', 'drive.sinkronAkses']);
 const KODE_DIKENAL = new Set(['UNAUTHORIZED', 'FORBIDDEN', 'VALIDATION', 'NOT_FOUND', 'CONFLICT']);
 const PESAN_PUTUS = 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda lalu coba lagi.';
 

@@ -12,15 +12,15 @@ import { todayWibYmd } from '../../lib/format.js';
 import FilePreviewModal from '../surat/FilePreviewModal.jsx';
 import { formatBulanLabel, shiftBulan } from './absensiConstants.js';
 import AbsensiDetailModal from './AbsensiDetailModal.jsx';
-import KalenderTimTab from './KalenderTimTab.jsx';
 import PengaturanAbsensiTab from './PengaturanAbsensiTab.jsx';
 import RekapTab from './RekapTab.jsx';
 import RencanaSayaTab from './RencanaSayaTab.jsx';
+import WfhTab from './WfhTab.jsx';
 import { useSaatUnggahSelesai } from '../../components/StatusUnggah.jsx';
 
 const BASE_TABS = [
-  { key: 'kalender', label: 'Kalender Tim' },
   { key: 'rencana', label: 'Rencana Saya' },
+  { key: 'wfh', label: 'Laporan WFH' },
   { key: 'rekap', label: 'Rekap' }
 ];
 
@@ -35,7 +35,7 @@ export default function AbsensiPage() {
 
   const [searchParams, setSearchParams] = useSearchParams();
   const paramTab = searchParams.get('tab');
-  const activeTab = validTabKeys.includes(paramTab) ? paramTab : 'kalender';
+  const activeTab = validTabKeys.includes(paramTab) ? paramTab : 'rencana';
 
   const currentMonthWib = todayWibYmd().slice(0, 7);
   const [bulan, setBulan] = useState(currentMonthWib);
@@ -195,18 +195,6 @@ export default function AbsensiPage() {
         </section>
       ) : data ? (
         <>
-          {activeTab === 'kalender' && (
-            <KalenderTimTab
-              bulan={data.bulan}
-              hariIni={data.hari_ini}
-              anggota={data.anggota}
-              items={data.items}
-              hariLibur={data.hari_libur}
-              currentUser={user}
-              onSelectCell={setSelectedCell}
-            />
-          )}
-
           {activeTab === 'rencana' && (
             <RencanaSayaTab
               bulan={data.bulan}
@@ -221,6 +209,20 @@ export default function AbsensiPage() {
               pengaturan={data.pengaturan}
               currentUser={user}
               onSelectCell={setSelectedCell}
+              onPreviewFile={setPreviewFile}
+              onSaved={handleSaved}
+            />
+          )}
+
+          {activeTab === 'wfh' && (
+            <WfhTab
+              bulan={data.bulan}
+              hariIni={data.hari_ini}
+              anggota={data.anggota}
+              items={data.items}
+              hariLibur={data.hari_libur}
+              currentUser={user}
+              maxUploadMb={data.pengaturan?.max_upload_mb || 20}
               onPreviewFile={setPreviewFile}
               onSaved={handleSaved}
             />

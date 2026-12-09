@@ -29,7 +29,8 @@ import {
   JENIS_CUTI_OPTIONS,
   STATUS_BOLEH_LIBUR,
   gabungItems,
-  getStatusInfo
+  getStatusInfo,
+  statusBawaan
 } from './absensiConstants.js';
 
 /**
@@ -70,7 +71,7 @@ export default function AbsensiDetailModal({
     if (!open || !target) {
       return;
     }
-    setStatus(record?.status || (isNonWorking ? 'Dinas Luar' : 'WFO'));
+    setStatus(record?.status || (isNonWorking ? 'Dinas Luar' : statusBawaan(day.ymd)));
     setJenisCuti(record?.jenis_cuti || 'Tahunan');
     setKeterangan(record?.keterangan || '');
     setTermasukLibur(isNonWorking);
@@ -441,7 +442,9 @@ export default function AbsensiDetailModal({
                       {record.status === 'Cuti' && record.jenis_cuti ? ` (${record.jenis_cuti})` : ''}
                     </span>
                   ) : day.isWorkingDay ? (
-                    <span className="badge badge-belum">Belum diisi</span>
+                    <span className={getStatusInfo(statusBawaan(day.ymd)).badgeClass}>
+                      {statusBawaan(day.ymd)} (bawaan)
+                    </span>
                   ) : (
                     <span className="form-hint">Hari libur / akhir pekan</span>
                   )}
@@ -475,7 +478,7 @@ export default function AbsensiDetailModal({
       <ConfirmDialog
         open={confirmOpen}
         title="Hapus Catatan Kehadiran?"
-        message={`Catatan ${record?.status || ''} milik ${member.nama} pada ${formatTanggal(day.ymd)} akan dihapus dan kembali menjadi "Belum diisi".`}
+        message={`Catatan ${record?.status || ''} milik ${member.nama} pada ${formatTanggal(day.ymd)} akan dihapus dan kembali ke aturan bawaan (WFO, Jumat WFH).`}
         confirmLabel="Ya, Hapus"
         confirmVariant="danger"
         loading={confirmLoading}

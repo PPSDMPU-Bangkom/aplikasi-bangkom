@@ -2614,3 +2614,6 @@ html.ganti-tema *::after {
     content: none;
   }
 }
+
+/* Hari tanpa catatan yang mengikuti aturan bawaan: lebih pudar dari catatan yang diisi sendiri. */
+.abs-bawaan { opacity: 0.55; }

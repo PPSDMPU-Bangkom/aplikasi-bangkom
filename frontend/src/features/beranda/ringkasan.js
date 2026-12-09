@@ -1,4 +1,5 @@
 // Hitungan Beranda dari data yang sudah disediakan server. Tanggal berupa teks YYYY-MM-DD (WIB).
+import { statusBawaan } from '../absensi/absensiConstants.js';
 
 export function suratMingguIni(surat, hariIni) {
   const t = new Date(`${hariIni}T00:00:00Z`);
@@ -12,9 +13,11 @@ export function suratMingguIni(surat, hariIni) {
   }).length;
 }
 
-export function kehadiranHariIni({ anggota = [], items = [], hari_ini }) {
+export function kehadiranHariIni({ anggota = [], items = [], hari_ini, hari_libur = [] }) {
   const status = new Map(items.filter((i) => i.tanggal === hari_ini).map((i) => [i.user_id, i.status]));
-  return anggota.filter((a) => a.aktif).map((a) => ({ id: a.id, nama: a.nama, status: status.get(a.id) || '' }));
+  // Tanpa catatan: aturan bawaan tim (WFO, Jumat WFH; kosong di akhir pekan/libur).
+  const bawaan = statusBawaan(hari_ini, hari_libur);
+  return anggota.filter((a) => a.aktif).map((a) => ({ id: a.id, nama: a.nama, status: status.get(a.id) || bawaan }));
 }
 
 // Kegiatan yang berlangsung hari ini sampai 7 hari ke depan; data dua bulan boleh tumpang tindih.

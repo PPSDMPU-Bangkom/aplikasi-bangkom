@@ -760,3 +760,31 @@ git switch main; git revert -m 1 HEAD; git push origin main
 Perintah itu berlaku selama commit teratas di `main` masih commit penggabungan versi baru.
 Data yang diisi sesudah pindah **tidak** ikut kembali ke Spreadsheet. Matikan juga pemicu di
 Apps Script supaya tidak ada email dari versi baru.
+
+## J. Tab Absensi: bawaan WFO/WFH dan Laporan WFH
+
+- **Kalender Tim dihapus.** Tab Absensi sekarang: Rencana Saya, Laporan WFH, Rekap (dan Pengaturan Absensi untuk admin).
+- **Bawaan tim:** hari kerja tanpa catatan dianggap **WFO**, kecuali **Jumat = WFH**. Ini hanya tampilan dan hitungan
+  (Rekap, Beranda); tidak ditulis ke database. Mengisi catatan sendiri menimpa bawaan, dan "Hapus Catatan" mengembalikannya.
+- **Laporan WFH** (tab baru): satu laporan per tanggal WFH (Jumat bawaan, atau tanggal yang dicatat WFH).
+  Isi: uraian kegiatan, hasil pekerjaan, keterangan, foto absensi pagi dan sore. Foto dikecilkan di browser
+  lalu masuk Drive (folder `Absensi - Bukti`), hanya bisa dibuka pemilik dan admin.
+- **PDF** dibuat Apps Script, satu halaman per tanggal, format seperti contoh laporan Qais Zulfikar.
+  Tombolnya: **Unduh PDF Bulan Ini** (semua laporan bulan itu) dan **PDF** di tiap baris.
+
+### J1. Persiapan sekali jalan (admin)
+
+1. Tiap pegawai: tab **Laporan WFH** → **Ubah Data Diri**, isi NIP, status, pangkat/gol, jabatan, bagian, subbagian
+   (admin bisa mengisikan untuk anggota lain lewat pilihan anggota di kanan atas).
+2. Admin: tab **Pengaturan Absensi** → **Penandatangan Laporan WFH**, isi koordinator dan atasan.
+   Pegawai yang NIP-nya sama dengan koordinator otomatis ditandatangani atasan (tanda tangan kiri diganti).
+   NIP dan nama hanya disimpan di database, tidak ada di kode.
+
+### J2. Memasang perubahan ini
+
+1. Jalankan `supabase/migrations/0017_wfh.sql` di SQL Editor (uji coba dulu, lalu produksi). Hanya menambah kolom dan fungsi.
+2. Kirim kode `berkas/` ke Apps Script (lihat bagian I), karena ada file baru `Wfh.js`.
+3. Push ke `main` supaya tampilan baru terbit.
+
+Catatan: PDF dibuat dari HTML oleh Apps Script, ukuran kertasnya mengikuti bawaan Google (bisa Letter, bukan A4).
+Cek hasil PDF pertama, dan bila perlu bilang supaya kita pindah ke cara lain.

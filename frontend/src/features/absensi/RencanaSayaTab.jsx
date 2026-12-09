@@ -25,7 +25,8 @@ import {
   buildMonthDays,
   formatBulanLabel,
   gabungItems,
-  getStatusInfo
+  getStatusInfo,
+  statusBawaan
 } from './absensiConstants.js';
 
 function countEstimatedDates(mulai, selesai, hariMinggu, status, termasukLibur, liburMap) {
@@ -591,7 +592,9 @@ export default function RencanaSayaTab({
                           {rec.status === 'Cuti' && rec.jenis_cuti ? ` · ${rec.jenis_cuti}` : ''}
                         </span>
                       ) : (
-                        <span className="badge badge-belum">Belum diisi</span>
+                        <span className={getStatusInfo(statusBawaan(day.ymd)).badgeClass}>
+                          {statusBawaan(day.ymd)} · bawaan
+                        </span>
                       )}
                       </div>
                     </td>

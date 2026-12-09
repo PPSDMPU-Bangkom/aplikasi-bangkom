@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-const FILE = ['Main.js', 'Supabase.js', 'Drive.js', 'Unggah.js', 'Rapikan.js', 'Email.js'];
+const FILE = ['Main.js', 'Supabase.js', 'Drive.js', 'Unggah.js', 'Wfh.js', 'Rapikan.js', 'Email.js'];
 const PEMILIK = 'bangkom@uji.test';
 // Objek dari sandbox punya prototipe sendiri; disalin dulu supaya bisa dibandingkan.
 const salin = (x) => JSON.parse(JSON.stringify(x));
@@ -407,4 +407,39 @@ test('unggah dokumen: folder menurut modul dan kategori, dicatat lewat pustaka_c
   assert.equal(s.kirim('pustaka.uploadFile', { pustaka_id: 'p-1', nama: 'pm.pdf', content_base64: PDF }).ok, true);
     assert.ok(s.drive.cari('Aplikasi Bangkom - Uji Coba/Pustaka Regulasi/PM-KP Menhub/pm.pdf'));
   assert.deepEqual(s.panggilan.map((p) => p.fungsi), ['pustaka_izinunggah', 'pustaka_catatfile']);
+});
+
+test('foto laporan WFH: masuk folder bukti pemilik, dibagikan ke pemilik dan admin, dicatat per slot', () => {
+  const s = siap({ jawab: (f) => (f === 'wfh_izinunggah'
+    ? { oleh: 'budi', max_upload_mb: 20, pemilik_email: 'budi@uji.test', pemilik_nama: 'Budi', tahun: '2026', admin_emails: ['admin@uji.test'] }
+    : { foto: {} }) });
+  const JPG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]).toString('base64');
+  const res = s.kirim('wfh.uploadFoto', { absensi_id: 'a1', slot: 'pagi', nama: 'pagi.jpg', content_base64: JPG });
+  assert.equal(res.ok, true);
+  const foto = s.drive.cari('Aplikasi Bangkom - Uji Coba/Absensi - Bukti/2026/Budi/pagi.jpg');
+  assert.deepEqual([...foto.viewers].sort(), ['admin@uji.test', 'budi@uji.test']);
+  const catat = s.panggilan.at(-1);
+  assert.equal(catat.fungsi, 'wfh_catatfile');
+  assert.deepEqual([catat.isi.absensi_id, catat.isi.slot, catat.isi.drive_file_id], ['a1', 'pagi', foto.id]);
+});
+
+test('HTML laporan WFH: satu halaman per tanggal, tanda tangan sesuai bahan, teks di-escape, foto hilang tidak menggagalkan', () => {
+  const s = siap({ jawab: () => ({}) });
+  const d = {
+    pegawai: { nama: 'Budi <b>', nip: '111', status: 'PNS', pangkat_gol: 'III/a', jabatan: 'Analis', bagian: 'Pelatihan', subbagian: 'Kompetensi' },
+    kiri: { jabatan: 'Ketua Tim / Koordinator', nama: 'Kora', nip: '222' },
+    items: [
+      { tanggal: '2026-11-06', uraian: 'Revisi & rapat', hasil: 'Selesai', keterangan: '', foto_pagi: 'p1', foto_sore: '' },
+      { tanggal: '2026-11-13', uraian: 'Zoom', hasil: 'Hadir', keterangan: '', foto_pagi: '', foto_sore: '' }
+    ]
+  };
+  const html = s.box.htmlLaporanWfh(d, (id) => (id === 'p1' ? 'data:image/jpeg;base64,AAAA' : ''));
+  assert.equal(html.split('LAPORAN HARIAN KINERJA').length - 1, 2);
+  assert.equal(html.split('page-break-after').length - 1, 1); // tidak ada halaman kosong di akhir
+  assert.match(html, /Jum'at, 06 November 2026/);
+  assert.match(html, /Budi &lt;b&gt;/);
+  assert.match(html, /Revisi &amp; rapat/);
+  assert.match(html, /NIP\. 222/);
+  assert.match(html, /src="data:image\/jpeg;base64,AAAA"/);
+  assert.match(html, /foto belum diunggah/);
 });
